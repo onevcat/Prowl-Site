@@ -1,0 +1,291 @@
+---
+import "@fontsource/gloock/400.css";
+import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/jetbrains-mono";
+
+interface Props {
+  title: string;
+  description?: string;
+  bodyClass?: string;
+}
+
+const {
+  title,
+  description = "Prowl is a native macOS terminal for running AI coding agents in parallel, each in its own git worktree, and it always knows which one needs you next.",
+  bodyClass,
+} = Astro.props;
+const ogImage = new URL("/og.png", Astro.site).href;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#030607" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/images/prowl-icon-64.png" />
+    <link rel="apple-touch-icon" href="/images/prowl-icon-rounded.png" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    <title>{title}</title>
+    <slot name="head" />
+  </head>
+  <body class={bodyClass}>
+    <!--
+      DIRECTION CONTRACT — "Eyes in the Dark" (prowl.cat, 2026-12)
+      THESIS: The page is the night a cat hunts in. Your agents are lights in the dark; Prowl is the pair of eyes that always looks at the one that needs you.
+      WORLD: moonless ink-green night, eyeshine mint and iris gold, agent state colours (blocked red, done blue, working amber, idle grey) as the only other light. Gloock for the voice, Schibsted Grotesk for reading, JetBrains Mono only for real terminal text.
+      FIRST VIEWPORT: procedural WebGL cat eyes over drifting agent lanterns; the eyes snap to whichever agent blocks, and the menu-bar notch is a live Agent Island.
+      PATH: dive through the slit pupil into the app, the Felis prowlus constellation (nine stars, nine features), a night shift until dawn, agents driving the CLI, the spec tag, the eyes close.
+      RISK: darkness and motion must never hide the offer: headline, download and brew stay legible at rest and under reduced motion.
+    -->
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --night-0: #030607;
+    --night-1: #071012;
+    --night-2: #0c1a1c;
+    --night-3: #13272a;
+    --fg: #e8f2ee;
+    --fg-2: #a6bbb5;
+    --fg-3: #7b918b;
+    --shine: #7ef2cf;
+    --shine-deep: #2fbf9c;
+    --gold: #e9df6c;
+    --blocked: #ff6a5c;
+    --done: #73b7ff;
+    --working: #ffb44a;
+    --idle: #8f9c99;
+    --hair: rgba(166, 230, 214, 0.12);
+    --hair-strong: rgba(166, 230, 214, 0.22);
+
+    --font-display: "Gloock", "Times New Roman", serif;
+    --font-sans: "Schibsted Grotesk Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --nav-height: 48px;
+
+    /* Aliases read by the manual, releases and legal pages. */
+    --bg-primary: var(--night-1);
+    --bg-secondary: var(--night-2);
+    --bg-card: var(--night-2);
+    --bg-deep: var(--night-0);
+    --text-primary: var(--fg);
+    --text-secondary: var(--fg-2);
+    --text-muted: var(--fg-3);
+    --accent: var(--shine);
+    --accent-dim: var(--shine-deep);
+    --accent-glow: rgba(126, 242, 207, 0.14);
+    --border: var(--hair);
+    --line: var(--hair-strong);
+    --line-soft: var(--hair);
+    --status-working: var(--working);
+    --status-blocked: var(--blocked);
+    --status-done: var(--done);
+
+    color-scheme: dark;
+  }
+
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    font-size: 16px;
+    scroll-padding-top: calc(var(--nav-height) + 1.5rem);
+    background: var(--night-0);
+    scrollbar-color: var(--night-3) var(--night-0);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--night-1);
+    color: var(--fg);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgba(126, 242, 207, 0.3);
+    color: #fff;
+  }
+
+  a {
+    color: var(--shine);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--shine);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  kbd,
+  code {
+    font-family: var(--font-mono);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--night-0);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--night-3);
+    border-radius: 10px;
+    border: 2px solid var(--night-0);
+  }
+
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Shared button vocabulary: a lit window and a dark one. */
+  .btn {
+    --btn-bg: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    height: 3rem;
+    padding: 0 1.35rem;
+    border-radius: 999px;
+    font: 600 1rem/1 var(--font-sans);
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition:
+      transform 0.5s var(--ease-out),
+      box-shadow 0.5s var(--ease-out),
+      background-color 0.3s,
+      border-color 0.3s;
+  }
+  .btn svg {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+  }
+  .btn-lit {
+    background: var(--shine);
+    color: #02110c;
+    box-shadow:
+      0 10px 24px -12px rgba(0, 0, 0, 0.9),
+      0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  }
+  .btn-lit:hover {
+    transform: translateY(-2px);
+    background: #9af6da;
+    box-shadow:
+      0 16px 30px -14px rgba(0, 0, 0, 0.95),
+      0 1px 0 rgba(255, 255, 255, 0.55) inset;
+  }
+  .btn-dark {
+    color: var(--fg);
+    border-color: var(--hair-strong);
+    background: rgba(7, 16, 18, 0.6);
+  }
+  .btn-dark:hover {
+    border-color: rgba(126, 242, 207, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .brew {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3rem;
+    padding: 0 0.5rem 0 1.1rem;
+    border-radius: 999px;
+    border: 1px solid var(--hair);
+    background: rgba(3, 6, 7, 0.55);
+    font: 450 0.86rem/1 var(--font-mono);
+    color: var(--fg-2);
+    cursor: pointer;
+    transition: border-color 0.3s;
+  }
+  .brew:hover {
+    border-color: var(--hair-strong);
+  }
+  .brew .prompt {
+    color: var(--shine);
+  }
+  .brew .copy {
+    display: inline-grid;
+    place-items: center;
+    height: 2.1rem;
+    min-width: 4.2rem;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    background: var(--night-2);
+    color: var(--fg-2);
+    font: 600 0.72rem/1 var(--font-sans);
+    letter-spacing: 0.02em;
+  }
+  .brew[data-copied] .copy {
+    color: var(--shine);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+</style>
+
+<script>
+  // Copy buttons for the Homebrew command, on every page.
+  document.addEventListener("click", async (event) => {
+    const button = (event.target as Element | null)?.closest<HTMLElement>("[data-copy]");
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy ?? "");
+      button.setAttribute("data-copied", "");
+      const label = button.querySelector(".copy");
+      if (label) label.textContent = "Copied";
+      setTimeout(() => {
+        button.removeAttribute("data-copied");
+        if (label) label.textContent = "Copy";
+      }, 1600);
+    } catch {
+      /* Clipboard denied: the command stays visible to select by hand. */
+    }
+  });
+</script>

@@ -1,0 +1,203 @@
+---
+// A quiet passage after the dive: the words light up as the eyes adjust.
+const sentence = [
+  ["You", "don’t", "type", "commands", "anymore."],
+  ["You", "run", "a", "pack."],
+  ["The", "hard", "part", "isn’t", "running", "them."],
+  ["It’s", "knowing", "*which", "*one", "*needs", "*you."],
+];
+const agents = [
+  "Claude Code",
+  "Codex",
+  "Gemini CLI",
+  "Cursor Agent",
+  "Cline",
+  "OpenCode",
+  "GitHub Copilot",
+  "Kimi",
+  "Droid",
+  "Amp",
+  "Qoder CLI",
+  "Qwen Code",
+  "Grok Build",
+  "Pi",
+  "Oh My Pi",
+];
+const states = ["working", "done", "idle", "working", "blocked", "working", "idle", "done"];
+---
+
+<section class="interlude" data-interlude>
+  <p class="words" data-words>
+    {
+      sentence.map((line) => (
+        <span class="phrase">
+          {line.map((word) => (
+            <span class:list={["w", { key: word.startsWith("*") }]}>{word.replace("*", "")} </span>
+          ))}
+        </span>
+      ))
+    }
+  </p>
+</section>
+
+<section class="pack" aria-labelledby="pack-title">
+  <h2 id="pack-title">It works with the pack you already run.</h2>
+  <div class="rows" aria-hidden="true">
+    {
+      [0, 1].map((row) => (
+        <div class="row" data-row={row}>
+          <div class="track">
+            {[...agents, ...agents].map((name, i) => (
+              <span class:list={["name", { dup: i >= agents.length }]}>
+                <i data-state={states[(i + row * 3) % states.length]} />
+                {name}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <p class="list">
+    Prowl detects {agents.slice(0, -1).join(", ")}, and {agents.at(-1)}. Anything else still runs in a full terminal.
+  </p>
+</section>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  gsap.registerPlugin(ScrollTrigger);
+
+  const words = document.querySelectorAll<HTMLElement>("[data-words] .w");
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && words.length) {
+    document.querySelector("[data-interlude]")?.classList.add("is-live");
+    gsap.to(words, {
+      opacity: 1,
+      filter: "blur(0px)",
+      stagger: 0.1,
+      ease: "none",
+      scrollTrigger: {
+        trigger: "[data-words]",
+        start: "top 78%",
+        end: "bottom 42%",
+        scrub: 0.5,
+      },
+    });
+  }
+</script>
+
+<style>
+  .interlude {
+    position: relative;
+    padding: clamp(8rem, 22vh, 14rem) clamp(1.25rem, 6vw, 6rem) clamp(5rem, 12vh, 8rem);
+    background: linear-gradient(180deg, #020404 0%, var(--night-0) 100%);
+  }
+  .words {
+    max-width: 22ch;
+    margin: 0 auto;
+    font: 400 clamp(2.3rem, 5.2vw, 4.8rem) / 1.06 var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--fg);
+  }
+  .phrase {
+    display: block;
+    margin-bottom: 0.18em;
+  }
+  .w.key {
+    color: var(--shine);
+  }
+  .is-live .w {
+    opacity: 0.14;
+    filter: blur(2px);
+  }
+
+  .pack {
+    padding: 2rem 0 clamp(6rem, 16vh, 10rem);
+    background: var(--night-0);
+    overflow: hidden;
+  }
+  .pack h2 {
+    padding: 0 clamp(1.25rem, 6vw, 6rem);
+    margin: 0 auto 2.5rem;
+    max-width: 72rem;
+    font: 500 1.05rem/1.4 var(--font-sans);
+    color: var(--fg-2);
+    text-align: center;
+  }
+  .rows {
+    display: grid;
+    gap: 0.4rem;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .track {
+    display: flex;
+    width: max-content;
+    animation: drift 80s linear infinite;
+  }
+  .row[data-row="1"] .track {
+    animation-direction: reverse;
+    animation-duration: 95s;
+  }
+  .name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0 0.7em;
+    font: 400 clamp(2rem, 4.4vw, 3.8rem) / 1.25 var(--font-display);
+    letter-spacing: -0.02em;
+    color: rgba(232, 242, 238, 0.22);
+    white-space: nowrap;
+    transition: color 0.4s;
+  }
+  .name:hover {
+    color: var(--fg);
+  }
+  .name i {
+    width: 0.16em;
+    height: 0.16em;
+    border-radius: 50%;
+    background: var(--idle);
+    opacity: 0.8;
+  }
+  .name i[data-state="working"] {
+    background: var(--working);
+  }
+  .name i[data-state="done"] {
+    background: var(--done);
+  }
+  .name i[data-state="blocked"] {
+    background: var(--blocked);
+    box-shadow: 0 0 12px var(--blocked);
+  }
+  .rows:hover .track {
+    animation-play-state: paused;
+  }
+  @keyframes drift {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .list {
+    max-width: 44rem;
+    margin: 2.5rem auto 0;
+    padding: 0 1.25rem;
+    color: var(--fg-3);
+    font-size: 0.9rem;
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track {
+      animation: none;
+      flex-wrap: wrap;
+      width: auto;
+      justify-content: center;
+    }
+    .row[data-row="1"],
+    .name.dup {
+      display: none;
+    }
+  }
+</style>

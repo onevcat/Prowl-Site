@@ -1,0 +1,584 @@
+---
+import { MAJOR, MINOR, EDGES } from "../data/constellation";
+import { CAT_PATH } from "../data/cat-path";
+
+const VB = { x: 96, y: 300, w: 820, h: 380 };
+const points: Record<string, [number, number]> = { ...MINOR };
+for (const star of MAJOR) points[star.id] = [star.x, star.y];
+
+// Deterministic field of background stars.
+let seed = 7;
+const rnd = () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+const field = Array.from({ length: 170 }, () => ({
+  x: VB.x + rnd() * VB.w,
+  y: VB.y + rnd() * VB.h,
+  r: 0.5 + rnd() * rnd() * 1.6,
+  o: 0.15 + rnd() * 0.5,
+  d: (rnd() * 6).toFixed(2),
+}));
+const arcCenter = { x: 506, y: 1500 };
+const arcs = Array.from({ length: 7 }, (_, i) => 860 + i * 62);
+const meridians = Array.from({ length: 13 }, (_, i) => -0.42 + i * 0.07);
+const pct = (x: number, y: number) => ({
+  left: `${(((x - VB.x) / VB.w) * 100).toFixed(3)}%`,
+  top: `${(((y - VB.y) / VB.h) * 100).toFixed(3)}%`,
+});
+---
+
+<section class="nine" id="nine-lives" aria-labelledby="nine-title" data-nine>
+  <div class="head">
+    <h2 id="nine-title">Nine stars. <span>Nine lives.</span></h2>
+    <p>
+      Look up: <em>Felis prowlus</em>, the prowling cat. Each bright star is one of the things Prowl does
+      for you. Pick a star.
+    </p>
+  </div>
+
+  <div class="sky">
+    <div class="chart" data-chart>
+      <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} aria-hidden="true" class="chart-svg">
+        <defs>
+          <radialGradient id="star-glow">
+            <stop offset="0" stop-color="#fff" stop-opacity="1"></stop>
+            <stop offset="0.25" stop-color="#bff8e6" stop-opacity="0.7"></stop>
+            <stop offset="1" stop-color="#7ef2cf" stop-opacity="0"></stop>
+          </radialGradient>
+        </defs>
+        <g class="grid">
+          {arcs.map((r) => <circle cx={arcCenter.x} cy={arcCenter.y} r={r} />)}
+          {
+            meridians.map((a) => (
+              <line
+                x1={arcCenter.x + Math.sin(a) * 860}
+                y1={arcCenter.y - Math.cos(a) * 860}
+                x2={arcCenter.x + Math.sin(a) * 1300}
+                y2={arcCenter.y - Math.cos(a) * 1300}
+              />
+            ))
+          }
+        </g>
+        <g class="field">
+          {field.map((s) => <circle cx={s.x} cy={s.y} r={s.r} opacity={s.o} style={`--d:${s.d}s`} />)}
+        </g>
+        <g class="figure" transform="translate(0,1024) scale(0.1,-0.1)">
+          <path d={CAT_PATH} vector-effect="non-scaling-stroke"></path>
+        </g>
+        <g class="edges">
+          {
+            EDGES.map(([a, b]) => (
+              <line
+                x1={points[a][0]}
+                y1={points[a][1]}
+                x2={points[b][0]}
+                y2={points[b][1]}
+                data-a={a}
+                data-b={b}
+                pathLength="1"
+              />
+            ))
+          }
+        </g>
+        <g class="minor">
+          {Object.values(MINOR).map(([x, y]) => <circle cx={x} cy={y} r="2.4" />)}
+        </g>
+        <g class="major">
+          {
+            MAJOR.map((s) => (
+              <g class="glyph" data-glyph={s.id} transform={`translate(${s.x} ${s.y})`}>
+                <circle class="halo" r="22" fill="url(#star-glow)" />
+                <path class="spark" d="M0 -11 L1.6 -1.6 L11 0 L1.6 1.6 L0 11 L-1.6 1.6 L-11 0 L-1.6 -1.6Z" />
+                <circle class="ring" r="15" />
+              </g>
+            ))
+          }
+        </g>
+      </svg>
+      {
+        MAJOR.map((s, i) => (
+          <button
+            type="button"
+            class="star-hit"
+            style={pct(s.x, s.y)}
+            data-star={i}
+            aria-label={`${s.greek} ${s.latin}, ${s.part}: ${s.title}`}
+            aria-controls="plate"
+          >
+            <span class="greek">{s.greek}</span>
+            <span class="tag">
+              {s.title}
+            </span>
+          </button>
+        ))
+      }
+    </div>
+
+    <article class="plate" id="plate" aria-live="polite" data-plate>
+      {
+        MAJOR.map((s, i) => (
+          <div class="leaf" data-leaf={i} hidden={i !== 0}>
+            <div class="lens">
+              {s.shot ? (
+                <img
+                  src={s.shot.src}
+                  alt={s.shot.alt}
+                  width={s.shot.width}
+                  height={s.shot.height}
+                  loading="lazy"
+                  decoding="async"
+                  style={s.shot.focus ? `object-position:${s.shot.focus}` : undefined}
+                />
+              ) : (
+                <pre class="code">
+                  {s.code?.map((line) => (
+                    <code>
+                      <span class="ps">$</span> {line}
+                      {"\n"}
+                    </code>
+                  ))}
+                </pre>
+              )}
+            </div>
+            <h3>{s.title}</h3>
+            <p class="body">{s.body}</p>
+            <p class="meta">
+              <span class="designation">
+                {s.greek} {s.latin} · {s.part}
+              </span>
+              {s.keys && (
+                <span class="keys">
+                  {s.keys.map((k) => (
+                    <kbd>{k}</kbd>
+                  ))}
+                </span>
+              )}
+              <a href={s.manual} class="more">
+                Manual
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+              </a>
+            </p>
+          </div>
+        ))
+      }
+      <div class="pager">
+        <button type="button" class="nav-btn" data-prev aria-label="Previous star">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </button>
+        <span class="count"><b data-index>1</b> / {MAJOR.length}</span>
+        <button type="button" class="nav-btn" data-next aria-label="Next star">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  gsap.registerPlugin(ScrollTrigger);
+
+  const root = document.querySelector<HTMLElement>("[data-nine]");
+  if (root) {
+    const hits = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-star]"));
+    const leaves = Array.from(root.querySelectorAll<HTMLElement>("[data-leaf]"));
+    const glyphs = Array.from(root.querySelectorAll<SVGGElement>("[data-glyph]"));
+    const edges = Array.from(root.querySelectorAll<SVGLineElement>(".edges line"));
+    const indexLabel = root.querySelector<HTMLElement>("[data-index]")!;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let current = -1;
+    let auto = true;
+    let timer = 0;
+    let visible = false;
+
+    function select(index: number, fromUser = false) {
+      index = (index + hits.length) % hits.length;
+      if (fromUser) auto = false;
+      if (index === current) return;
+      const previous = leaves[current];
+      current = index;
+      const id = glyphs[index].dataset.glyph!;
+      hits.forEach((h, i) => h.setAttribute("aria-pressed", String(i === index)));
+      glyphs.forEach((g, i) => g.classList.toggle("on", i === index));
+      edges.forEach((e) => e.classList.toggle("hot", e.dataset.a === id || e.dataset.b === id));
+      indexLabel.textContent = String(index + 1);
+      const next = leaves[index];
+      if (previous && previous !== next && !reduced) {
+        gsap.to(previous, {
+          opacity: 0,
+          y: -8,
+          filter: "blur(6px)",
+          duration: 0.22,
+          onComplete: () => {
+            previous.hidden = true;
+            next.hidden = false;
+            gsap.fromTo(next, { opacity: 0, y: 10, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" });
+          },
+        });
+      } else {
+        leaves.forEach((l, i) => (l.hidden = i !== index));
+      }
+      schedule();
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (auto && visible && !reduced) timer = window.setTimeout(() => select(current + 1), 6000);
+    }
+
+    hits.forEach((hit, i) => {
+      hit.addEventListener("click", () => select(i, true));
+      hit.addEventListener("mouseenter", () => select(i, true));
+      hit.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+          e.preventDefault();
+          select(i + 1, true);
+          hits[current].focus();
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault();
+          select(i - 1, true);
+          hits[current].focus();
+        }
+      });
+    });
+    root.querySelector("[data-prev]")?.addEventListener("click", () => select(current - 1, true));
+    root.querySelector("[data-next]")?.addEventListener("click", () => select(current + 1, true));
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      schedule();
+    }, { threshold: 0.35 }).observe(root);
+
+    select(0);
+
+    if (!reduced) {
+      root.classList.add("is-live");
+      const tl = gsap.timeline({ scrollTrigger: { trigger: root.querySelector("[data-chart]"), start: "top 75%" } });
+      tl.fromTo(root.querySelectorAll(".minor circle, .glyph"), { opacity: 0, scale: 0, transformOrigin: "center", transformBox: "fill-box" }, { opacity: 1, scale: 1, duration: 0.6, stagger: 0.035, ease: "back.out(2.4)" });
+      tl.fromTo(edges, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, stagger: 0.04, ease: "power2.out" }, 0.2);
+      tl.fromTo(root.querySelector(".figure"), { opacity: 0 }, { opacity: 1, duration: 1.6 }, 0.8);
+      tl.fromTo(hits, { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.05 }, 0.6);
+    }
+  }
+</script>
+
+<style>
+  .nine {
+    position: relative;
+    padding: clamp(5rem, 12vh, 9rem) clamp(1.25rem, 4vw, 4rem) clamp(5rem, 12vh, 9rem);
+    background:
+      radial-gradient(80% 60% at 30% 40%, rgba(19, 48, 52, 0.55), transparent 70%),
+      var(--night-0);
+  }
+  .head {
+    max-width: 86rem;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 3rem;
+  }
+  .head h2 {
+    font: 400 clamp(2.4rem, 5vw, 4.6rem) / 1 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+  .head h2 span {
+    color: var(--shine);
+  }
+  .head p {
+    max-width: 26rem;
+    color: var(--fg-2);
+    font-size: 1.05rem;
+  }
+  .head em {
+    font-style: italic;
+    color: var(--fg);
+  }
+
+  .sky {
+    max-width: 86rem;
+    margin: clamp(2rem, 5vh, 3.5rem) auto 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(19rem, 1fr);
+    gap: clamp(1.5rem, 3vw, 3.5rem);
+    align-items: center;
+  }
+
+  .chart {
+    position: relative;
+  }
+  .chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .grid circle,
+  .grid line {
+    fill: none;
+    stroke: rgba(166, 230, 214, 0.07);
+    stroke-width: 0.8;
+  }
+  .field circle {
+    fill: #dff7ef;
+    animation: twinkle 4.5s ease-in-out infinite;
+    animation-delay: var(--d);
+  }
+  @keyframes twinkle {
+    50% {
+      opacity: 0.08;
+    }
+  }
+  .figure path {
+    fill: rgba(126, 242, 207, 0.035);
+    stroke: rgba(126, 242, 207, 0.28);
+    stroke-width: 0.8;
+    stroke-dasharray: 2 4;
+  }
+  .edges line {
+    stroke: rgba(191, 248, 230, 0.45);
+    stroke-width: 1;
+    stroke-dasharray: 1;
+    transition: stroke 0.4s, stroke-width 0.4s;
+  }
+  .edges line.hot {
+    stroke: var(--shine);
+    stroke-width: 1.8;
+  }
+  .minor circle {
+    fill: #dff7ef;
+  }
+  .glyph .spark {
+    fill: #fff;
+  }
+  .glyph .halo {
+    opacity: 0.55;
+    transition: opacity 0.4s;
+  }
+  .glyph .ring {
+    fill: none;
+    stroke: var(--shine);
+    stroke-width: 1.2;
+    opacity: 0;
+    transform: scale(0.6);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      opacity 0.4s,
+      transform 0.6s var(--ease-out);
+  }
+  .glyph.on .halo {
+    opacity: 1;
+  }
+  .glyph.on .ring {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .star-hit {
+    all: unset;
+    position: absolute;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -1.375rem 0 0 -1.375rem;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .star-hit:focus-visible {
+    outline: 2px solid var(--shine);
+    outline-offset: 2px;
+  }
+  .greek {
+    position: absolute;
+    left: 70%;
+    bottom: 72%;
+    font: italic 400 1rem/1 var(--font-display);
+    color: var(--fg-2);
+    pointer-events: none;
+  }
+  .tag {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translate(-50%, 2px);
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    background: rgba(3, 6, 7, 0.75);
+    color: var(--fg);
+    font: 600 0.75rem/1.2 var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    transition:
+      opacity 0.3s,
+      transform 0.4s var(--ease-out);
+    pointer-events: none;
+  }
+  .star-hit[aria-pressed="true"] .tag,
+  .star-hit:hover .tag {
+    opacity: 1;
+    transform: translate(-50%, 6px);
+  }
+  .star-hit[aria-pressed="true"] .greek {
+    color: var(--shine);
+  }
+
+  .plate {
+    position: relative;
+    padding: 1.1rem;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(19, 39, 42, 0.7), rgba(7, 16, 18, 0.7));
+    box-shadow:
+      0 30px 70px -40px rgba(0, 0, 0, 0.9),
+      inset 0 1px 0 rgba(166, 230, 214, 0.08);
+  }
+  .lens {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #020404;
+  }
+  .lens img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 0 0;
+    filter: saturate(0.92);
+  }
+  .lens::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 50px 4px rgba(2, 4, 4, 0.75), inset 0 0 0 1px rgba(166, 230, 214, 0.1);
+    pointer-events: none;
+  }
+  .code {
+    display: grid;
+    align-content: center;
+    height: 100%;
+    padding: 1.2rem 1.4rem;
+    font: 450 clamp(0.72rem, 0.95vw, 0.88rem) / 1.9 var(--font-mono);
+    color: var(--fg);
+    white-space: pre-wrap;
+  }
+  .code .ps {
+    color: var(--shine);
+  }
+  .plate h3 {
+    margin: 1.3rem 0.3rem 0;
+    font: 400 2rem/1.05 var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  .body {
+    margin: 0.7rem 0.3rem 0;
+    color: var(--fg-2);
+    line-height: 1.55;
+    min-height: 6.2em;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    margin: 1rem 0.3rem 0.2rem;
+    font-size: 0.82rem;
+  }
+  .designation {
+    font: italic 400 0.95rem/1 var(--font-display);
+    color: var(--fg-3);
+  }
+  .keys {
+    display: inline-flex;
+    gap: 0.3rem;
+  }
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.9rem;
+    height: 1.6rem;
+    padding: 0 0.4rem;
+    border-radius: 6px;
+    background: var(--night-1);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px var(--hair);
+    font-size: 0.74rem;
+    color: var(--fg);
+  }
+  .more {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--shine);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .more svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+  .more:hover {
+    text-decoration: underline;
+  }
+  .pager {
+    position: absolute;
+    top: 1.75rem;
+    right: 1.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+    background: rgba(3, 6, 7, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 0.78rem;
+    color: var(--fg-2);
+  }
+  .count b {
+    color: var(--fg);
+    font-weight: 650;
+  }
+  .nav-btn {
+    all: unset;
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--fg);
+  }
+  .nav-btn:hover {
+    background: rgba(166, 230, 214, 0.1);
+  }
+  .nav-btn:focus-visible {
+    outline: 2px solid var(--shine);
+  }
+  .nav-btn svg {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  @media (max-width: 960px) {
+    .sky {
+      grid-template-columns: 1fr;
+    }
+    .greek {
+      font-size: 0.8rem;
+    }
+    .tag {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .field circle {
+      animation: none;
+    }
+  }
+</style>

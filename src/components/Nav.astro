@@ -1,0 +1,308 @@
+---
+import Cat from "./Cat.astro";
+
+interface Props {
+  active?: "home" | "details" | "manual" | "releases" | "none";
+  island?: boolean;
+}
+
+const { active = "none", island = false } = Astro.props;
+---
+
+<header class="menubar" data-menubar>
+  <a href="/" class="brand" aria-label="Prowl home">
+    <Cat class="brand-cat" />
+    <span>Prowl</span>
+  </a>
+
+  {
+    island && (
+      <div class="island-wrap">
+        <div class="island" data-island role="status" aria-live="polite" aria-label="Agents on this page">
+          <span class="island-cell" data-state="blocked">
+            <i />
+            <b data-count="blocked">0</b>
+            <span class="visually-hidden">blocked</span>
+          </span>
+          <span class="island-cell" data-state="done">
+            <i />
+            <b data-count="done">0</b>
+            <span class="visually-hidden">done</span>
+          </span>
+          <span class="island-cell" data-state="working">
+            <i />
+            <b data-count="working">0</b>
+            <span class="visually-hidden">working</span>
+          </span>
+          <span class="island-cell" data-state="idle">
+            <i />
+            <b data-count="idle">0</b>
+            <span class="visually-hidden">idle</span>
+          </span>
+        </div>
+        <div class="island-drops" data-island-drops />
+      </div>
+    )
+  }
+
+  <nav class="links" aria-label="Main">
+    <a href="/#nine-lives" class="link hide-sm">Features</a>
+    <a href="/manual/" class:list={["link", { active: active === "manual" }]}>Manual</a>
+    <a href="/releases" class:list={["link hide-sm", { active: active === "releases" }]}>Releases</a>
+    <a href="https://github.com/onevcat/Prowl" class="link hide-sm" rel="noopener">GitHub</a>
+    <a href="https://github.com/onevcat/Prowl/releases/latest/download/Prowl.dmg" class="get">Download</a>
+  </nav>
+</header>
+
+<script>
+  const bar = document.querySelector<HTMLElement>("[data-menubar]");
+  if (bar) {
+    const update = () => bar.classList.toggle("scrolled", window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+  }
+</script>
+
+<style>
+  .menubar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    height: var(--nav-height);
+    padding: 0 max(1.25rem, env(safe-area-inset-right)) 0 max(1.25rem, env(safe-area-inset-left));
+    transition: background-color 0.4s, backdrop-filter 0.4s;
+  }
+  .menubar.scrolled {
+    background: rgba(3, 6, 7, 0.55);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  }
+
+  .brand {
+    grid-column: 1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: var(--nav-height);
+    color: var(--fg);
+    text-decoration: none;
+    font: 400 1.25rem/1 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .brand :global(.brand-cat) {
+    width: 2.1rem;
+    height: auto;
+    fill: var(--shine);
+    filter: drop-shadow(0 0 10px rgba(126, 242, 207, 0.35));
+  }
+
+  .links {
+    grid-column: 3;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    height: var(--nav-height);
+  }
+  .link {
+    padding: 0.4rem 0.7rem;
+    border-radius: 8px;
+    color: var(--fg-2);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: color 0.2s, background-color 0.2s;
+  }
+  .link:hover,
+  .link.active {
+    color: var(--fg);
+    background: rgba(166, 230, 214, 0.07);
+  }
+  .get {
+    margin-left: 0.5rem;
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--night-0);
+    font-size: 0.85rem;
+    font-weight: 650;
+    text-decoration: none;
+    transition: background-color 0.2s;
+  }
+  .get:hover {
+    background: var(--shine);
+  }
+
+  /* The notch: a live Agent Island fed by the hero's lanterns. */
+  .island-wrap {
+    grid-column: 2;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .island {
+    display: flex;
+    align-items: center;
+    gap: 0.95rem;
+    height: 34px;
+    margin-top: 0;
+    padding: 0 1.1rem;
+    border-radius: 0 0 18px 18px;
+    background: #000;
+    box-shadow:
+      0 10px 30px -10px rgba(0, 0, 0, 0.9),
+      0 0 0 1px rgba(255, 255, 255, 0.04);
+    font: 600 0.8rem/1 var(--font-sans);
+    color: var(--fg);
+    transition: box-shadow 0.4s;
+  }
+  .island-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    transition: opacity 0.3s;
+  }
+  .island-cell i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--idle);
+  }
+  .island-cell[data-state="blocked"] i {
+    background: var(--blocked);
+    box-shadow: 0 0 8px var(--blocked);
+  }
+  .island-cell[data-state="done"] i {
+    background: var(--done);
+  }
+  .island-cell[data-state="working"] i {
+    background: var(--working);
+  }
+  .island-cell[data-zero] {
+    opacity: 0.38;
+  }
+  .island-cell b {
+    font-weight: 650;
+    min-width: 0.6em;
+  }
+
+  .island-drops {
+    position: absolute;
+    top: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  @media (max-width: 760px) {
+    .hide-sm {
+      display: none;
+    }
+    .island-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      width: max-content;
+      margin: 0 auto;
+    }
+    .island {
+      gap: 0.5rem;
+      height: 30px;
+      padding: 0 0.7rem;
+      font-size: 0.7rem;
+    }
+    .island-cell {
+      gap: 0.28rem;
+    }
+    .brand span {
+      display: none;
+    }
+  }
+  @media (max-width: 520px) {
+    .menubar:has(.island-wrap) .link {
+      display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Drop cells are created by script, so they live outside the scoped styles. */
+  .island-drop {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    max-width: min(92vw, 360px);
+    padding: 0.5rem 0.85rem 0.5rem 0.65rem;
+    border: 0;
+    border-radius: 14px;
+    background: #000;
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    color: var(--fg);
+    font: 550 0.78rem/1.2 var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    animation: island-drop 0.7s var(--ease-out) both;
+  }
+  .island-drop.leaving {
+    animation: island-rise 0.45s ease-in both;
+  }
+  .island-drop i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .island-drop[data-state="blocked"] i {
+    background: var(--blocked);
+    box-shadow: 0 0 10px var(--blocked);
+  }
+  .island-drop[data-state="done"] i {
+    background: var(--done);
+  }
+  .island-drop em {
+    font-style: normal;
+    color: var(--fg-3);
+    font-weight: 450;
+  }
+  .island-drop strong {
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .island-drop[data-state="blocked"] .verb {
+    color: var(--blocked);
+  }
+  .island-drop[data-state="done"] .verb {
+    color: var(--done);
+  }
+  @media (max-width: 760px) {
+    .island-drop em {
+      display: none;
+    }
+    .island-drop + .island-drop {
+      display: none;
+    }
+  }
+  @keyframes island-drop {
+    from {
+      transform: translateY(-26px) scale(0.6);
+      opacity: 0;
+      filter: blur(6px);
+    }
+  }
+  @keyframes island-rise {
+    to {
+      transform: translateY(-20px) scale(0.7);
+      opacity: 0;
+      filter: blur(4px);
+    }
+  }
+</style>
