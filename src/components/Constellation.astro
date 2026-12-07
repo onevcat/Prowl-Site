@@ -204,7 +204,6 @@ const pct = (x: number, y: number) => ({
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
       </button>
     </form>
-    <img data-zoom-img alt="" />
   </dialog>
 </section>
 
@@ -224,7 +223,6 @@ const pct = (x: number, y: number) => ({
     const progress = root.querySelector<HTMLElement>("[data-progress]")!;
     const plate = root.querySelector<HTMLElement>("[data-plate]")!;
     const dialog = root.querySelector<HTMLDialogElement>("[data-zoom-dialog]")!;
-    const zoomImg = root.querySelector<HTMLImageElement>("[data-zoom-img]")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let current = -1;
 
@@ -299,8 +297,11 @@ const pct = (x: number, y: number) => ({
     // Screenshots open full size in a modal dialog.
     root.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((lens) => {
       lens.addEventListener("click", () => {
-        zoomImg.src = lens.dataset.zoom!;
-        zoomImg.alt = lens.dataset.zoomAlt ?? "";
+        dialog.querySelector("img")?.remove();
+        const image = new Image();
+        image.src = lens.dataset.zoom!;
+        image.alt = lens.dataset.zoomAlt ?? "";
+        dialog.appendChild(image);
         dialog.showModal();
       });
     });
