@@ -1,0 +1,30 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Nav from "./Nav.astro";
+import Watch from "./Watch.astro";
+import Interlude from "./Interlude.astro";
+import Constellation from "./Constellation.astro";
+import NightShift from "./NightShift.astro";
+import Leash from "./Leash.astro";
+import Specs from "./Specs.astro";
+import Finale from "./Finale.astro";
+import { HOME, type Lang } from "../i18n/home";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+
+<Layout title={HOME[lang].meta.title} lang={lang} alternates>
+  <Nav active="home" island lang={lang} />
+  <main>
+    <Watch lang={lang} />
+    <Interlude lang={lang} />
+    <Constellation lang={lang} />
+    <NightShift lang={lang} />
+    <Leash lang={lang} />
+    <Specs lang={lang} />
+    <Finale lang={lang} />
+  </main>
+</Layout>

@@ -1,0 +1,483 @@
+---
+import { HOME, LINKS, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const t = HOME[lang].shift;
+// Which Mirror screen each entry shows, by index into `screens`.
+const screenOf = [0, 1, 2, 3, 4, 4];
+const events = t.events.map(([time, state, title, body], i) => ({ time, state, title, body, screen: screenOf[i] }));
+const screens = [
+  "mirror-agents",
+  "mirror-prompt",
+  "mirror-chat",
+  "mirror-terminal",
+  "mirror-new-session",
+];
+---
+
+<section class="shift" id="night-shift" aria-labelledby="shift-title" data-shift>
+  <div class="sky-layer" aria-hidden="true">
+    <div class="dawn"></div>
+    <div class="moon" data-moon></div>
+    <div class="horizon"></div>
+  </div>
+
+  <div class="shift-stage" data-shift-stage>
+    <div class="intro">
+      <h2 id="shift-title">{t.title[0]}<br /><span>{t.title[1]}</span></h2>
+      <p>{t.intro}</p>
+      <ul class="perks">
+        {
+          t.perks.map(([lead, rest]) => (
+            <li>
+              <b>{lead}</b>
+              {lang === "en" ? " " : ""}
+              {rest}
+            </li>
+          ))
+        }
+      </ul>
+      <a class="btn btn-dark" href={LINKS.mirror}>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.46-.03-.01-2.3-.88-2.29-3.51zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.69-.92 2.68.97.08 1.96-.49 2.56-1.23z" /></svg>
+        {t.store}
+      </a>
+    </div>
+
+    <div class="watchbox" data-watchbox>
+    <div class="clock" aria-hidden="true">
+      <span data-clock>23:04</span>
+      <div class="dial"><i data-dial></i></div>
+    </div>
+
+    <div class="phone" aria-hidden="true">
+      <div class="glass">
+        {
+          screens.map((name, i) => (
+            <img class="screen" data-screen={i} src={`/images/shots/${name}.webp`} width="660" height="1434" alt="" loading="lazy" decoding="async" />
+          ))
+        }
+      </div>
+      <div class="buzz" data-buzz></div>
+    </div>
+
+    <ol class="log" data-log>
+      {
+        events.map((e, i) => (
+          <li class="entry" data-entry={i} data-screen={e.screen} data-time={e.time}>
+            <time>{e.time}</time>
+            <div>
+              <h3>
+                <i class="dot" data-state={e.state} aria-hidden="true" />
+                {e.title}
+              </h3>
+              <p>{e.body}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  gsap.registerPlugin(ScrollTrigger);
+
+  const root = document.querySelector<HTMLElement>("[data-shift]");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (root && !reduced) {
+    root.classList.add("is-live");
+    const entries = Array.from(root.querySelectorAll<HTMLElement>("[data-entry]"));
+    const screens = Array.from(root.querySelectorAll<HTMLElement>("[data-screen].screen"));
+    const clock = root.querySelector<HTMLElement>("[data-clock]")!;
+    const dial = root.querySelector<HTMLElement>("[data-dial]")!;
+    const buzz = root.querySelector<HTMLElement>("[data-buzz]")!;
+    const toMinutes = (t: string) => {
+      const [h, m] = t.split(":").map(Number);
+      return ((h < 12 ? h + 24 : h) * 60) + m;
+    };
+    let active = -1;
+
+    const setEntry = (index: number) => {
+      if (index === active) return;
+      active = index;
+      entries.forEach((e, i) => {
+        e.classList.toggle("now", i === index);
+        e.classList.toggle("past", i < index);
+      });
+      const screen = Number(entries[index].dataset.screen);
+      screens.forEach((s) => s.classList.toggle("on", Number(s.dataset.screen) === screen));
+      if (screen === 1) {
+        buzz.classList.remove("go");
+        void buzz.offsetWidth;
+        buzz.classList.add("go");
+      }
+    };
+    setEntry(0);
+
+    // Every entry gets the same share of the scroll; the clock runs from one
+    // entry's time to the next inside that share, and on past the last one.
+    const stops = entries.map((e) => toMinutes(e.dataset.time!));
+    stops.push(stops[stops.length - 1] + 20);
+    const update = (p: number) => {
+      root.style.setProperty("--dawn", p.toFixed(4));
+      const span = Math.min(p, 0.9999) * entries.length;
+      const index = Math.floor(span);
+      const minutes = stops[index] + (stops[index + 1] - stops[index]) * (span - index);
+      const h = Math.floor(minutes / 60) % 24;
+      const m = Math.floor(minutes % 60);
+      clock.textContent = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      dial.style.transform = `rotate(${(minutes / 720) * 360}deg)`;
+      setEntry(index);
+    };
+
+    // Wide screens pin the whole scene. Phones read the intro first, then pin
+    // only the clock, the phone and the log, which fit one screen.
+    const box = root.querySelector<HTMLElement>("[data-watchbox]")!;
+    gsap.matchMedia().add({ wide: "(min-width: 1001px)", narrow: "(max-width: 1000px)" }, (ctx) => {
+      const target = ctx.conditions?.wide ? root : box;
+      ScrollTrigger.create({
+        trigger: target,
+        start: "top top",
+        end: () => `+=${window.innerHeight * (ctx.conditions?.wide ? 3.6 : 3)}`,
+        pin: true,
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => update(self.progress),
+      });
+    });
+  }
+</script>
+
+<style>
+  .shift {
+    --dawn: 0;
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow: hidden;
+    background: var(--night-0);
+  }
+  .sky-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .dawn {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(120% 70% at 70% 120%, rgba(255, 160, 105, calc(var(--dawn) * var(--dawn) * 0.85)), transparent 70%),
+      radial-gradient(90% 60% at 30% 110%, rgba(130, 110, 220, calc(var(--dawn) * 0.5)), transparent 70%),
+      linear-gradient(180deg, rgba(22, 42, 88, calc(var(--dawn) * 0.9)), transparent 80%);
+  }
+  .moon {
+    position: absolute;
+    left: calc(30% + var(--dawn) * 55%);
+    top: calc(8% + var(--dawn) * var(--dawn) * 62%);
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f6fbf8 0%, #d8e9e3 55%, #a9c4bc 100%);
+    box-shadow: 0 0 80px 10px rgba(220, 245, 236, calc(0.25 - var(--dawn) * 0.2));
+    opacity: calc(0.9 - var(--dawn) * 0.75);
+    -webkit-mask-image: radial-gradient(circle at 70% 35%, transparent 38%, #000 39%);
+    mask-image: radial-gradient(circle at 70% 35%, transparent 38%, #000 39%);
+  }
+  .horizon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 30%;
+    background: linear-gradient(0deg, rgba(3, 6, 7, 0.7), transparent);
+  }
+
+  .shift-stage {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: minmax(16rem, 1fr) auto minmax(18rem, 1.1fr);
+    grid-template-rows: auto 1fr;
+    gap: 2rem clamp(1.5rem, 4vw, 4rem);
+    align-items: center;
+    padding: calc(var(--nav-height) + 2.5rem) clamp(1.25rem, 4vw, 4rem) 3rem;
+    max-width: 90rem;
+    margin: 0 auto;
+  }
+  .intro {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .intro h2 {
+    font: 400 clamp(2.4rem, 4.6vw, 4.4rem) / 1 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+  .intro h2 span {
+    color: var(--shine);
+  }
+  .intro p {
+    margin: 1.3rem 0 0;
+    max-width: 28rem;
+    color: var(--fg-2);
+    font-size: 1.05rem;
+  }
+  .perks {
+    list-style: none;
+    display: grid;
+    gap: 0.55rem;
+    max-width: 28rem;
+    margin: 1.2rem 0 1.7rem;
+    color: var(--fg-2);
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+  .perks li {
+    padding-left: 1rem;
+    border-left: 1px solid var(--hair-strong);
+  }
+  .perks b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .clock {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font: 400 clamp(3.2rem, 6vw, 5.5rem) / 1 var(--font-display);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg);
+  }
+  .dial {
+    position: relative;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--fg-3);
+  }
+  .dial i {
+    position: absolute;
+    left: 50%;
+    top: 18%;
+    width: 2px;
+    height: 32%;
+    margin-left: -1px;
+    border-radius: 2px;
+    background: var(--shine);
+    transform-origin: 50% 100%;
+  }
+
+  .phone {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    position: relative;
+    width: clamp(15rem, 21vw, 19rem);
+    aspect-ratio: 660 / 1434;
+    padding: 0.55rem;
+    border-radius: 3rem;
+    background: linear-gradient(145deg, #2a3436, #0b1112 40%, #1c2527);
+    box-shadow:
+      0 50px 90px -30px rgba(0, 0, 0, 0.95),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    transform: rotate(-4deg);
+  }
+  .glass {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 2.5rem;
+    overflow: hidden;
+    background: #000;
+  }
+  .screen {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.6s, transform 0.8s var(--ease-out);
+    transform: scale(1.03);
+  }
+  .screen.on {
+    opacity: 1;
+    transform: none;
+  }
+  .shift:not(.is-live) .screen[data-screen="0"] {
+    opacity: 1;
+  }
+  .buzz {
+    position: absolute;
+    inset: -1.2rem;
+    border-radius: 3.6rem;
+    box-shadow: 0 0 0 2px rgba(255, 106, 92, 0.6);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .buzz.go {
+    animation: buzz 1.4s ease-out 2;
+  }
+  @keyframes buzz {
+    0% {
+      opacity: 0.9;
+      transform: scale(0.96);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.08);
+    }
+  }
+  .phone:has(.buzz.go) {
+    animation: shake 0.5s ease-in-out 2;
+  }
+  @keyframes shake {
+    20% {
+      transform: rotate(-5.5deg) translateX(-3px);
+    }
+    40% {
+      transform: rotate(-2.5deg) translateX(3px);
+    }
+    60% {
+      transform: rotate(-5deg) translateX(-2px);
+    }
+    80% {
+      transform: rotate(-3deg) translateX(2px);
+    }
+  }
+
+  .watchbox {
+    display: contents;
+  }
+  .log {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: start;
+    list-style: none;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: 3.6rem 1fr;
+    gap: 0.9rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 14px;
+    transition:
+      opacity 0.5s,
+      background-color 0.5s;
+  }
+  .entry time {
+    padding-top: 0.2rem;
+    font: 500 0.85rem/1.3 var(--font-mono);
+    color: var(--fg-3);
+  }
+  .entry h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    font: 600 1.02rem/1.35 var(--font-sans);
+  }
+  .entry p {
+    margin-top: 0.3rem;
+    color: var(--fg-2);
+    font-size: 0.93rem;
+    line-height: 1.5;
+  }
+  .dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    transform: translateY(-0.1rem);
+  }
+  .dot[data-state="blocked"] {
+    background: var(--blocked);
+    box-shadow: 0 0 10px var(--blocked);
+  }
+  .dot[data-state="done"] {
+    background: var(--done);
+  }
+  .dot[data-state="working"] {
+    background: var(--working);
+  }
+  .is-live .entry {
+    opacity: 0.28;
+  }
+  .is-live .entry p {
+    display: none;
+  }
+  .is-live .entry.past {
+    opacity: 0.5;
+  }
+  .is-live .entry.now {
+    opacity: 1;
+    background: rgba(7, 16, 18, 0.6);
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+  .is-live .entry.now p {
+    display: block;
+  }
+  .is-live .entry.now time {
+    color: var(--shine);
+  }
+
+  @media (max-width: 1000px) {
+    .moon {
+      display: none;
+    }
+    .shift-stage {
+      display: block;
+      min-height: 0;
+      padding-bottom: 0;
+    }
+    .intro {
+      padding-bottom: 2rem;
+    }
+    .watchbox {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto 1fr;
+      align-content: center;
+      gap: 1.2rem 1rem;
+      height: 100vh;
+      height: 100svh;
+      padding: calc(var(--nav-height) + 1rem) 0 1.5rem;
+    }
+    .clock {
+      grid-column: 1;
+      grid-row: 1;
+      font-size: 3rem;
+    }
+    .phone {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      align-self: center;
+      width: clamp(9rem, 38vw, 14rem);
+    }
+    .log {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .entry {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+      padding: 0.6rem;
+    }
+    .is-live .entry:not(.now) {
+      display: none;
+    }
+  }
+</style>

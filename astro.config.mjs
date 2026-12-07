@@ -8,7 +8,7 @@ const manualRoot = fileURLToPath(new URL("./src/content/manual", import.meta.url
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://prowl.onev.cat",
+  site: "https://prowl.cat",
   trailingSlash: "ignore",
   markdown: {
     shikiConfig: { theme: "poimandres", wrap: false },

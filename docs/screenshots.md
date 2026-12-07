@@ -1,8 +1,8 @@
 # Product screenshots
 
-Assets live in `public/images/shots/`. They are referenced from `src/pages/details.astro`.
+Assets live in `public/images/shots/`. They are used by the home page (`src/components/Watch.astro`, `Constellation.astro`, `NightShift.astro`).
 The Prowl repository `README.md` also loads several of them by URL
-(`https://prowl.onev.cat/images/shots/…`), so do not rename or remove a file without updating
+(`https://prowl.cat/images/shots/…`), so do not rename or remove a file without updating
 that README.
 
 ## How the current set was captured

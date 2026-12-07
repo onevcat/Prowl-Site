@@ -1,0 +1,250 @@
+---
+import Cat from "./Cat.astro";
+import { HOME, LINKS, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const all = HOME[lang];
+const t = all.finale;
+---
+
+<section class="finale" aria-labelledby="finale-title" data-finale>
+  <canvas class="finale-night" data-finale-night aria-hidden="true"></canvas>
+  <div class="finale-copy">
+    <h2 id="finale-title">{t.title}</h2>
+    <p>{t.lede}</p>
+    <div class="cta">
+      <a class="btn btn-lit" href={LINKS.dmg}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"></path>
+        </svg>
+        {all.watch.download}
+      </a>
+      <button
+        class="brew"
+        type="button"
+        data-copy="brew install --cask onevcat/tap/prowl"
+        data-copy-label={all.copy.copy}
+        data-copied-label={all.copy.copied}
+        aria-label={all.copy.brewLabel}
+      >
+        <span><span class="prompt">$</span> brew install --cask onevcat/tap/prowl</span>
+        <span class="copy">{all.copy.copy}</span>
+      </button>
+    </div>
+    <p class="after">{t.after[0]}<kbd>{t.after[1]}</kbd>{t.after[2]}<kbd>{t.after[3]}</kbd>{t.after[4]}</p>
+  </div>
+  <p class="night-note" data-night-note aria-hidden="true">{t.night}</p>
+</section>
+
+<footer class="footer">
+  <div class="foot-brand">
+    <Cat class="foot-cat" />
+    <p>{t.tagline}</p>
+  </div>
+  <nav class="foot-links" aria-label="Footer">
+    <a href="/manual/">{t.links.manual}</a>
+    <a href="/releases">{t.links.releases}</a>
+    <a href={LINKS.github}>GitHub</a>
+    <a href={LINKS.mirror}>Prowl Mirror</a>
+    <a href="/privacy">{t.links.privacy}</a>
+    <a href="/terms">{t.links.terms}</a>
+  </nav>
+  <p class="foot-fine">
+    {t.made[0]}<a href="https://x.com/onevcat">@onevcat</a>{t.made[1]}<a href="https://github.com/supabitapp/supacode"
+      >Supacode</a
+    >{t.made[2]}<a href="https://github.com/ghostty-org/ghostty">libghostty</a>{t.made[3]}
+  </p>
+</footer>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  import { EyesRenderer, type EyeState } from "../scripts/eyes-gl";
+  gsap.registerPlugin(ScrollTrigger);
+
+  const root = document.querySelector<HTMLElement>("[data-finale]");
+  const canvas = root?.querySelector<HTMLCanvasElement>("[data-finale-night]");
+  const renderer = canvas ? EyesRenderer.create(canvas) : null;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (root && canvas && renderer) {
+    root.classList.add("has-gl");
+    const eye: EyeState = {
+      centerX: 0, centerY: 0, size: 40, gazeX: 0, gazeY: 0, pupil: 0.5, blink: 0, zoom: 0,
+      fog: 0.7, glow: 1, focus: 0, mouseX: -9999, mouseY: -9999,
+    };
+    let w = 0;
+    let h = 0;
+    let closing = 0;
+    let blinkUntil = 0;
+    let nextBlink = performance.now() + 2500;
+    const target = { x: 0, y: 0 };
+
+    const layout = () => {
+      const r = canvas.getBoundingClientRect();
+      w = r.width;
+      h = r.height;
+      eye.size = Math.min(Math.max(w * 0.045, 30), 72);
+      eye.centerX = w / 2;
+      eye.centerY = h * 0.26;
+      renderer.resize(w, h);
+    };
+    layout();
+    window.addEventListener("resize", layout);
+
+    root.addEventListener("pointermove", (e) => {
+      const r = canvas.getBoundingClientRect();
+      eye.mouseX = e.clientX - r.left;
+      eye.mouseY = e.clientY - r.top;
+      target.x = Math.max(-1, Math.min(1, (eye.mouseX - eye.centerX) / (w * 0.4)));
+      target.y = Math.max(-1, Math.min(1, -(eye.mouseY - eye.centerY) / (h * 0.4)));
+    });
+
+    // Eyes close as the page runs out.
+    ScrollTrigger.create({
+      trigger: root,
+      start: "bottom bottom",
+      end: "bottom bottom",
+      endTrigger: document.querySelector(".footer") ?? root,
+      scrub: true,
+      onUpdate: (self) => {
+        closing = self.progress;
+        root.style.setProperty("--closing", closing.toFixed(3));
+      },
+    });
+
+    let running = false;
+    const start = performance.now();
+    const frame = (now: number) => {
+      if (!running) return;
+      eye.gazeX += (target.x - eye.gazeX) * 0.12;
+      eye.gazeY += (target.y - eye.gazeY) * 0.12;
+      eye.pupil += ((0.25 + closing * 0.5) - eye.pupil) * 0.05;
+      if (!reduced && now > nextBlink) {
+        blinkUntil = now + 260;
+        nextBlink = now + 3000 + Math.random() * 4000;
+      }
+      const blink = now < blinkUntil ? Math.sin(((blinkUntil - now) / 260) * Math.PI) : 0;
+      eye.blink = Math.max(blink, gsap.parseEase("power2.in")(closing));
+      renderer.render((now - start) / 1000, eye);
+      requestAnimationFrame(frame);
+    };
+    new IntersectionObserver(([entry]) => {
+      running = entry.isIntersecting;
+      if (running) requestAnimationFrame(frame);
+    }).observe(root);
+  }
+</script>
+
+<style>
+  .finale {
+    --closing: 0;
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--night-0);
+  }
+  .finale-night {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .finale-copy {
+    position: relative;
+    z-index: 1;
+    margin-top: 18vh;
+    padding: 0 1.25rem;
+    text-align: center;
+  }
+  .finale h2 {
+    font: 400 clamp(3.2rem, 9vw, 6rem) / 0.95 var(--font-display);
+    letter-spacing: -0.03em;
+  }
+  .finale-copy > p:first-of-type {
+    margin-top: 1rem;
+    color: var(--fg-2);
+    font-size: 1.1rem;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2.2rem;
+  }
+  .after {
+    margin-top: 1.6rem;
+    color: var(--fg-3);
+    font-size: 0.9rem;
+  }
+  kbd {
+    padding: 0.1em 0.4em;
+    border-radius: 5px;
+    background: var(--night-2);
+    color: var(--fg-2);
+    font-size: 0.85em;
+  }
+  .night-note {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font: italic 400 1.1rem/1 var(--font-display);
+    color: var(--fg-3);
+    opacity: calc(var(--closing) * 1.4 - 0.4);
+  }
+
+  .footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1.2rem 2rem;
+    align-items: center;
+    padding: 2.5rem clamp(1.25rem, 4vw, 4rem) 3rem;
+    background: var(--night-0);
+    border-top: 1px solid var(--hair);
+    font-size: 0.88rem;
+    color: var(--fg-3);
+  }
+  .foot-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    color: var(--fg-2);
+  }
+  .foot-brand :global(.foot-cat) {
+    width: 2.6rem;
+    height: auto;
+    fill: var(--fg-3);
+  }
+  .foot-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.3rem;
+  }
+  .foot-links a,
+  .foot-fine a {
+    color: var(--fg-2);
+    text-decoration: none;
+  }
+  .foot-links a:hover,
+  .foot-fine a:hover {
+    color: var(--fg);
+    text-decoration: underline;
+  }
+  .foot-fine {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 700px) {
+    .footer {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

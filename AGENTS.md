@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 - Root entrypoint files: `package.json`, `astro.config.mjs`, `tsconfig.json`, and `README.md`.
 - Source code: `src/`.
-  - `src/pages/`: route entry files (`.astro`, `.md`) served by Astro.
+  - `src/pages/`: route entry files (`.astro`, `.md`) served by Astro. The home page is composed from section components in `src/components/`.
   - `src/components/`: reusable UI components.
   - `src/layouts/`: shared page layout wrappers.
 - Static assets: `public/` (copied directly to output). Product screenshots live in `public/images/shots/`.
@@ -39,7 +39,7 @@
 - Before opening PRs, run:
   - `npm run build` for compile and type-check validation.
   - `npm test`.
-  - Manual smoke checks via `npm run dev` on primary pages (`/`, `/details/`, `/manual/`, `/releases/`).
+  - Manual smoke checks via `npm run dev` on primary pages (`/`, `/manual/`, `/releases/`), at desktop and phone widths and with reduced motion.
 - New tests use `*.test.ts` naming, colocated with the code they cover.
 
 ## Commit & Pull Request Guidelines
@@ -57,3 +57,10 @@
 - Do not commit secrets or environment files (for example, `.env`, `.env.production`).
 - Avoid committing `dist/` unless intentionally vendoring build output.
 - Validate external URLs and image paths, since the site is rendered and distributed as static assets.
+
+## Visual Direction
+- The home page follows the "Eyes in the Dark" direction contract at the top of `<body>` in `src/layouts/Layout.astro`. Read it before changing the look.
+- Light belongs to the subject: the eyes and the agent state colours (blocked, done, working, idle). Do not add decorative glows to buttons or cards.
+- Every animated scene needs a still version under `prefers-reduced-motion`.
+- Home page copy lives in `src/i18n/home.ts` for both English and Simplified Chinese. Change both languages together; Chinese follows the app glossary (`docs-ai/070-app-localization/glossary.md` in the Prowl repository).
+- Demo content (agents, prompts, the night shift) is illustrative; product claims must match the Prowl repository.

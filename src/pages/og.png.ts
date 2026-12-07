@@ -4,30 +4,21 @@ import fs from "node:fs";
 import path from "node:path";
 import type { APIRoute } from "astro";
 
+// The social card: the hero's eyes (a still captured from the page) and its two lines.
 export const GET: APIRoute = async () => {
-  // Load fonts
-  const monoFontPath = path.resolve("node_modules/@fontsource/jetbrains-mono");
-  let monoFont: ArrayBuffer;
-  try {
-    monoFont = fs.readFileSync(
-      path.join(monoFontPath, "files/jetbrains-mono-latin-500-normal.woff"),
-    ).buffer as ArrayBuffer;
-  } catch {
-    // Fallback: fetch from Google Fonts
-    const res = await fetch(
-      "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap",
-    );
-    const css = await res.text();
-    const urlMatch = css.match(/url\(([^)]+)\)/);
-    if (!urlMatch) throw new Error("Could not fetch font");
-    const fontRes = await fetch(urlMatch[1]);
-    monoFont = await fontRes.arrayBuffer();
-  }
+  const gloock = fs.readFileSync(
+    path.resolve("node_modules/@fontsource/gloock/files/gloock-latin-400-normal.woff"),
+  );
+  const eyes = fs.readFileSync(path.resolve("public/images/og-eyes.jpg"));
+  const background = `data:image/jpeg;base64,${eyes.toString("base64")}`;
 
-  // Load icon as base64
-  const iconPath = path.resolve("public/images/prowl-icon.png");
-  const iconBuffer = fs.readFileSync(iconPath);
-  const iconBase64 = `data:image/png;base64,${iconBuffer.toString("base64")}`;
+  const line = (text: string, color: string) => ({
+    type: "div",
+    props: {
+      style: { fontSize: "78px", lineHeight: 1, letterSpacing: "-2px", color },
+      children: text,
+    },
+  });
 
   const svg = await satori(
     {
@@ -39,117 +30,20 @@ export const GET: APIRoute = async () => {
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          justifyContent: "center",
-          background: "#0b1221",
-          padding: "60px 80px",
-          gap: "24px",
+          justifyContent: "flex-end",
+          paddingBottom: "96px",
+          backgroundImage: `url(${background})`,
+          backgroundSize: "1200px 630px",
+          fontFamily: "Gloock",
         },
         children: [
-          // Main content row
+          line("Ten agents in the dark.", "#e8f2ee"),
+          line("One cat sees them all.", "#7ef2cf"),
           {
             type: "div",
             props: {
-              style: {
-                display: "flex",
-                flexDirection: "row",
-                alignItems: "center",
-                gap: "48px",
-                flex: 1,
-              },
-              children: [
-                // Left: large icon
-                {
-                  type: "img",
-                  props: {
-                    src: iconBase64,
-                    width: 280,
-                    height: 280,
-                    style: {
-                      borderRadius: "62px",
-                    },
-                  },
-                },
-                // Right: text stack
-                {
-                  type: "div",
-                  props: {
-                    style: {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "12px",
-                    },
-                    children: [
-                      {
-                        type: "div",
-                        props: {
-                          style: {
-                            fontSize: "80px",
-                            fontWeight: 700,
-                            fontFamily: "JetBrains Mono",
-                            color: "#e8edf5",
-                            lineHeight: 1,
-                          },
-                          children: "Prowl",
-                        },
-                      },
-                      {
-                        type: "div",
-                        props: {
-                          style: {
-                            fontSize: "30px",
-                            fontWeight: 500,
-                            fontFamily: "JetBrains Mono",
-                            color: "#5ae4c0",
-                            lineHeight: 1.4,
-                          },
-                          children: "Quiet paws. Sharp claws.",
-                        },
-                      },
-                      {
-                        type: "div",
-                        props: {
-                          style: {
-                            fontSize: "24px",
-                            color: "#8899b4",
-                            lineHeight: 1.5,
-                            marginTop: "4px",
-                          },
-                          children:
-                            "A native macOS terminal environment,",
-                        },
-                      },
-                      {
-                        type: "div",
-                        props: {
-                          style: {
-                            fontSize: "24px",
-                            color: "#8899b4",
-                            lineHeight: 1.5,
-                            marginTop: "-8px",
-                          },
-                          children:
-                            "sharpened for coding agents.",
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-          // Bottom: URL
-          {
-            type: "div",
-            props: {
-              style: {
-                display: "flex",
-                justifyContent: "flex-end",
-                width: "100%",
-                fontFamily: "JetBrains Mono",
-                fontSize: "20px",
-                color: "#8899b4",
-              },
-              children: "prowl.onev.cat",
+              style: { marginTop: "34px", fontSize: "26px", color: "#a6bbb5" },
+              children: "Prowl · prowl.cat",
             },
           },
         ],
@@ -158,23 +52,10 @@ export const GET: APIRoute = async () => {
     {
       width: 1200,
       height: 630,
-      fonts: [
-        {
-          name: "JetBrains Mono",
-          data: monoFont,
-          weight: 500,
-          style: "normal",
-        },
-      ],
+      fonts: [{ name: "Gloock", data: gloock, weight: 400, style: "normal" }],
     },
   );
 
-  const resvg = new Resvg(svg, {
-    fitTo: { mode: "width", value: 1200 },
-  });
-  const png = resvg.render().asPng();
-
-  return new Response(png, {
-    headers: { "Content-Type": "image/png" },
-  });
+  const png = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } }).render().asPng();
+  return new Response(png, { headers: { "Content-Type": "image/png" } });
 };

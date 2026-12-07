@@ -1,67 +1,109 @@
 ---
+import "@fontsource/gloock/400.css";
+import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/jetbrains-mono";
+
+import { HOME, LANGS, homePath, htmlLang, type Lang } from "../i18n/home";
+
 interface Props {
   title: string;
   description?: string;
+  bodyClass?: string;
+  lang?: Lang;
+  /** The home page exists in every language; other pages are English only. */
+  alternates?: boolean;
 }
 
-const {
-  title,
-  description = "Prowl — a native macOS command center for running AI coding agents in parallel.",
-} = Astro.props;
+const { title, lang = "en", description = HOME[lang].meta.description, bodyClass, alternates = false } = Astro.props;
 const ogImage = new URL("/og.png", Astro.site).href;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={htmlLang(lang)}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0b1221" />
+    <meta name="theme-color" content="#030607" />
     <link rel="canonical" href={canonical} />
+    {
+      alternates &&
+        LANGS.map((l) => <link rel="alternate" hreflang={htmlLang(l)} href={new URL(homePath(l), Astro.site).href} />)
+    }
+    {alternates && <link rel="alternate" hreflang="x-default" href={new URL("/", Astro.site).href} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/images/prowl-icon-64.png" />
+    <link rel="apple-touch-icon" href="/images/prowl-icon-rounded.png" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content={lang === "zh" ? "zh_CN" : "en_US"} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <title>{title}</title>
     <slot name="head" />
   </head>
-  <body>
+  <body class={bodyClass}>
+    <!--
+      DIRECTION CONTRACT — "Eyes in the Dark" (prowl.cat, 2026-12)
+      THESIS: The page is the night a cat hunts in. Your agents are lights in the dark; Prowl is the pair of eyes that always looks at the one that needs you.
+      WORLD: moonless ink-green night, eyeshine mint and iris gold, agent state colours (blocked red, done blue, working amber, idle grey) as the only other light. Gloock for the voice, Schibsted Grotesk for reading, JetBrains Mono only for real terminal text.
+      FIRST VIEWPORT: procedural WebGL cat eyes over drifting agent lanterns; the eyes snap to whichever agent blocks, and the menu-bar notch is a live Agent Island.
+      PATH: dive through the slit pupil into the app, the Felis prowlus constellation (nine stars, nine features), a night shift until dawn, agents driving the CLI, the spec tag, the eyes close.
+      RISK: darkness and motion must never hide the offer: headline, download and brew stay legible at rest and under reduced motion.
+    -->
     <slot />
-    <div class="noise" aria-hidden="true"></div>
   </body>
 </html>
 
 <style is:global>
   :root {
-    --bg-primary: #0b1221;
-    --bg-secondary: #0f1a2e;
-    --bg-card: #131f35;
-    --bg-deep: #0a1018;
-    --text-primary: #e8edf5;
-    --text-secondary: #8899b4;
-    --text-muted: #5a6d8a;
-    --accent: #5ae4c0;
-    --accent-dim: #3bb89a;
-    --accent-glow: rgba(90, 228, 192, 0.15);
-    --border: rgba(90, 228, 192, 0.1);
-    --line: rgba(136, 153, 180, 0.14);
-    --line-soft: rgba(136, 153, 180, 0.08);
-    --status-working: #f5a623;
-    --status-blocked: #f87171;
-    --status-done: #7dd3fc;
-    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-    --nav-height: 60px;
+    --night-0: #030607;
+    --night-1: #071012;
+    --night-2: #0c1a1c;
+    --night-3: #13272a;
+    --fg: #e8f2ee;
+    --fg-2: #a6bbb5;
+    --fg-3: #7b918b;
+    --shine: #7ef2cf;
+    --shine-deep: #2fbf9c;
+    --gold: #e9df6c;
+    --blocked: #ff6a5c;
+    --done: #73b7ff;
+    --working: #ffb44a;
+    --idle: #8f9c99;
+    --hair: rgba(166, 230, 214, 0.12);
+    --hair-strong: rgba(166, 230, 214, 0.22);
+
+    --font-display: "Gloock", "Noto Serif SC", "Songti SC", "STSong", "Times New Roman", serif;
+    --font-sans: "Schibsted Grotesk Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+      "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --nav-height: 48px;
+
+    /* Aliases read by the manual, releases and legal pages. */
+    --bg-primary: var(--night-1);
+    --bg-secondary: var(--night-2);
+    --bg-card: var(--night-2);
+    --bg-deep: var(--night-0);
+    --text-primary: var(--fg);
+    --text-secondary: var(--fg-2);
+    --text-muted: var(--fg-3);
+    --accent: var(--shine);
+    --accent-dim: var(--shine-deep);
+    --accent-glow: rgba(126, 242, 207, 0.14);
+    --border: var(--hair);
+    --line: var(--hair-strong);
+    --line-soft: var(--hair);
+    --status-working: var(--working);
+    --status-blocked: var(--blocked);
+    --status-done: var(--done);
+
     color-scheme: dark;
   }
 
@@ -75,38 +117,48 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
 
   html {
     font-size: 16px;
-    scroll-behavior: smooth;
     scroll-padding-top: calc(var(--nav-height) + 1.5rem);
+    background: var(--night-0);
+    scrollbar-color: var(--night-3) var(--night-0);
   }
 
   body {
     font-family: var(--font-sans);
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    background: var(--night-1);
+    color: var(--fg);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Chinese headings: Gloock's tight tracking and line height crowd the ideographs. */
+  html:lang(zh-Hans) :is(h1, h2, h3) {
+    letter-spacing: 0.01em !important;
+    line-height: 1.22 !important;
+    /* Break at spaces and punctuation, not inside a phrase; never overflow. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  html:lang(zh-Hans) body {
+    line-height: 1.75;
   }
 
   ::selection {
-    background: rgba(90, 228, 192, 0.28);
-    color: var(--text-primary);
+    background: rgba(126, 242, 207, 0.3);
+    color: #fff;
   }
 
   a {
-    color: var(--accent);
-    text-decoration: none;
-    transition: opacity 0.2s;
-  }
-
-  a:hover {
-    opacity: 0.8;
+    color: var(--shine);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--shine);
     outline-offset: 3px;
-    border-radius: 3px;
+    border-radius: 4px;
   }
 
   img {
@@ -114,27 +166,146 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     height: auto;
   }
 
-  kbd {
+  kbd,
+  code {
     font-family: var(--font-mono);
   }
 
-  .heart {
-    color: var(--accent);
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--night-0);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--night-3);
+    border-radius: 10px;
+    border: 2px solid var(--night-0);
   }
 
-  .noise {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    opacity: 0.03;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    background-attachment: fixed;
-    pointer-events: none;
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Shared button vocabulary: a lit window and a dark one. */
+  .btn {
+    --btn-bg: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    height: 3rem;
+    padding: 0 1.35rem;
+    border-radius: 999px;
+    font: 600 1rem/1 var(--font-sans);
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition:
+      transform 0.5s var(--ease-out),
+      box-shadow 0.5s var(--ease-out),
+      background-color 0.3s,
+      border-color 0.3s;
+  }
+  .btn svg {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+  }
+  .btn-lit {
+    background: var(--shine);
+    color: #02110c;
+    box-shadow:
+      0 10px 24px -12px rgba(0, 0, 0, 0.9),
+      0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  }
+  .btn-lit:hover {
+    transform: translateY(-2px);
+    background: #9af6da;
+    box-shadow:
+      0 16px 30px -14px rgba(0, 0, 0, 0.95),
+      0 1px 0 rgba(255, 255, 255, 0.55) inset;
+  }
+  .btn-dark {
+    color: var(--fg);
+    border-color: var(--hair-strong);
+    background: rgba(7, 16, 18, 0.6);
+  }
+  .btn-dark:hover {
+    border-color: rgba(126, 242, 207, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .brew {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3rem;
+    padding: 0 0.5rem 0 1.1rem;
+    border-radius: 999px;
+    border: 1px solid var(--hair);
+    background: rgba(3, 6, 7, 0.55);
+    font: 450 0.86rem/1 var(--font-mono);
+    color: var(--fg-2);
+    cursor: pointer;
+    transition: border-color 0.3s;
+  }
+  .brew:hover {
+    border-color: var(--hair-strong);
+  }
+  .brew .prompt {
+    color: var(--shine);
+  }
+  .brew .copy {
+    display: inline-grid;
+    place-items: center;
+    height: 2.1rem;
+    min-width: 4.2rem;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    background: var(--night-2);
+    color: var(--fg-2);
+    font: 600 0.72rem/1 var(--font-sans);
+    letter-spacing: 0.02em;
+  }
+  .brew[data-copied] .copy {
+    color: var(--shine);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
     }
   }
 </style>
+
+<script>
+  // Copy buttons for the Homebrew command, on every page.
+  document.addEventListener("click", async (event) => {
+    const button = (event.target as Element | null)?.closest<HTMLElement>("[data-copy]");
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy ?? "");
+      button.setAttribute("data-copied", "");
+      const label = button.querySelector(".copy");
+      if (label) label.textContent = button.dataset.copiedLabel ?? "Copied";
+      setTimeout(() => {
+        button.removeAttribute("data-copied");
+        if (label) label.textContent = button.dataset.copyLabel ?? "Copy";
+      }, 1600);
+    } catch {
+      /* Clipboard denied: the command stays visible to select by hand. */
+    }
+  });
+</script>

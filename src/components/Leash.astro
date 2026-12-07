@@ -1,0 +1,545 @@
+---
+// The prowl CLI, acted out by an agent. The commands are real; the transcript is illustrative.
+import { HOME, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const t = HOME[lang].leash;
+---
+
+<section class="leash" aria-labelledby="leash-title" data-leash data-copy-json={JSON.stringify(t)}>
+  <div class="text">
+    <h2 id="leash-title">{t.title}</h2>
+    <p>{t.p1[0]}<code>{t.p1[1]}</code>{t.p1[2]}</p>
+    <p><code>{t.p2[0]}</code>{t.p2[1]}</p>
+  </div>
+
+  <div class="rig">
+    <div
+      class="session"
+      role="img"
+      aria-label={t.aria}
+    >
+      <div class="session-bar">
+        <i></i><i></i><i></i>
+        <span class="who"><b>Claude Code</b> · p4</span>
+        <span class="badge" data-badge>{t.badge.working}</span>
+      </div>
+      <div class="session-body" data-session aria-hidden="true"></div>
+      <button type="button" class="replay" data-replay>{t.replay}</button>
+    </div>
+
+    <div class="panes" aria-hidden="true" data-panes>
+      <div class="pane" data-pane="p4">
+        <header><i data-state="working"></i>Claude Code <em>p4</em></header>
+        <div class="pane-body">
+          <span class="ln dim">{t.taskShort}</span>
+          <span class="ln" data-p4>{t.thinking}</span>
+        </div>
+      </div>
+      <div class="pane" data-pane="p6">
+        <header><i data-state="idle"></i>zsh <span class="from" data-from>{t.from}</span><em>p6</em></header>
+        <div class="pane-body" data-p6>
+          <span class="ln dim">~/kingfisher (feat/retry)</span>
+        </div>
+      </div>
+      <div class="pane" data-pane="p7">
+        <header><i data-state="working"></i>Reviewer <span class="from">{t.by}</span><em>p7</em></header>
+        <div class="pane-body" data-p7>
+          <span class="ln">{t.reading}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import type { HomeCopy } from "../i18n/home";
+  type Step = { say: string; cmd: string; out: string; act: string };
+  const root = document.querySelector<HTMLElement>("[data-leash]");
+  const t = root ? (JSON.parse(root.dataset.copyJson ?? "null") as HomeCopy["leash"] | null) : null;
+  if (root && t) {
+    const steps: Step[] = t.script;
+    const task = t.task;
+    const session = root.querySelector<HTMLElement>("[data-session]")!;
+    const badge = root.querySelector<HTMLElement>("[data-badge]")!;
+    const panes = root.querySelector<HTMLElement>("[data-panes]")!;
+    const p6 = root.querySelector<HTMLElement>("[data-p6]")!;
+    const p7 = root.querySelector<HTMLElement>("[data-p7]")!;
+    const p4 = root.querySelector<HTMLElement>("[data-p4]")!;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+    let run = 0;
+
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const el = (tag: string, cls: string, text = "") => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      node.textContent = text;
+      return node;
+    };
+    const setState = (pane: string, state: string) =>
+      panes.querySelector(`[data-pane="${pane}"] header i`)?.setAttribute("data-state", state);
+    const focus = (pane: string) => {
+      panes.dataset.beam = pane;
+      const node = panes.querySelector<HTMLElement>(`[data-pane="${pane}"]`);
+      node?.classList.remove("ping");
+      void node?.offsetWidth;
+      node?.classList.add("ping");
+    };
+
+    function reset() {
+      session.textContent = "";
+      p6.innerHTML = '<span class="ln dim">~/kingfisher (feat/retry)</span>';
+      p7.replaceChildren(el("span", "ln", t.reading));
+      panes.classList.remove("split", "sent");
+      panes.dataset.beam = "";
+      setState("p4", "working");
+      p4.textContent = t.thinking;
+      setState("p6", "idle");
+      setState("p7", "working");
+      badge.textContent = t.badge.working;
+      badge.dataset.state = "working";
+      const ask = el("div", "ask");
+      ask.append(el("b", "", "›"), document.createTextNode(` ${task}`));
+      session.appendChild(ask);
+    }
+
+    // The agent streams its words, a few at a time, like a model does.
+    async function stream(text: string, id: number) {
+      const line = el("p", "say");
+      line.append(el("i", "mark"));
+      const span = el("span", "");
+      line.appendChild(span);
+      session.appendChild(line);
+      // Words for English; two characters at a time for Chinese, which has no spaces.
+      const spaced = text.includes(" ") && !/[\u4e00-\u9fff]/.test(text);
+      const chunks = spaced ? text.split(" ") : (text.match(/.{1,2}/gu) ?? [text]);
+      for (const chunk of chunks) {
+        if (id !== run) return;
+        span.textContent += (spaced && span.textContent ? " " : "") + chunk;
+        await sleep(spaced ? 55 : 45);
+      }
+    }
+
+    async function tool(step: Step, id: number) {
+      const call = el("div", "call");
+      const head = el("div", "call-head");
+      head.append(el("i", "mark tool"), el("b", "", "Bash"), el("span", "arg", `(${step.cmd})`));
+      call.appendChild(head);
+      const result = el("div", "call-out");
+      const spinner = el("span", "spin", SPIN[0]);
+      result.append(el("span", "elbow", "⎿"), spinner, document.createTextNode(` ${t.running}`));
+      call.appendChild(result);
+      session.appendChild(call);
+      p4.textContent = `→ ${step.cmd.replace(/^echo .*\| /, "").split(" ").slice(0, 3).join(" ")}`;
+      let i = 0;
+      const timer = setInterval(() => (spinner.textContent = SPIN[++i % SPIN.length]), 80);
+      await act(step.act, id);
+      clearInterval(timer);
+      if (id !== run) return;
+      result.textContent = "";
+      result.append(el("span", "elbow", "⎿"), document.createTextNode(` ${step.out}`));
+      result.classList.add("ok");
+    }
+
+    async function act(name: string, id: number) {
+      if (name === "list") {
+        focus("p4");
+        await sleep(350);
+        focus("p6");
+        await sleep(450);
+      } else if (name === "send") {
+        focus("p6");
+        panes.classList.add("sent");
+        setState("p6", "working");
+        p6.innerHTML = '<span class="ln"><b>$</b> npm test</span>';
+        await sleep(900);
+        if (id !== run) return;
+        p6.insertAdjacentHTML("beforeend", '<span class="ln dim">  ✓ cache expiry (41 ms)</span><span class="ln dim">  ✓ retry backoff (12 ms)</span><span class="ln ok">  128 passing (4s)</span>');
+        setState("p6", "idle");
+        await sleep(300);
+      } else if (name === "create") {
+        focus("p7");
+        panes.classList.add("split");
+        await sleep(900);
+      } else if (name === "wait") {
+        focus("p7");
+        badge.textContent = t.badge.waiting;
+        await sleep(1400);
+        if (id !== run) return;
+        p7.append(el("span", "ln dim", t.nits), el("span", "ln ok", t.verdict));
+        setState("p7", "done");
+        badge.textContent = t.badge.working;
+      }
+    }
+
+    async function play() {
+      const id = ++run;
+      reset();
+      await sleep(600);
+      for (const step of steps) {
+        if (id !== run) return;
+        if (step.say) await stream(step.say, id);
+        if (id !== run) return;
+        if (step.cmd) {
+          await sleep(250);
+          await tool(step, id);
+        }
+        session.scrollTop = session.scrollHeight;
+        await sleep(700);
+      }
+      if (id !== run) return;
+      panes.dataset.beam = "";
+      setState("p4", "done");
+      p4.textContent = "git commit";
+      badge.textContent = t.badge.done;
+      badge.dataset.state = "done";
+    }
+
+    function showAll() {
+      run++;
+      reset();
+      for (const step of steps) {
+        if (step.say) session.appendChild(el("p", "say", step.say));
+        if (step.cmd) {
+          const call = el("div", "call");
+          const head = el("div", "call-head");
+          head.append(el("i", "mark tool"), el("b", "", "Bash"), el("span", "arg", `(${step.cmd})`));
+          const result = el("div", "call-out ok");
+          result.append(el("span", "elbow", "⎿"), document.createTextNode(` ${step.out}`));
+          call.append(head, result);
+          session.appendChild(call);
+        }
+      }
+      panes.classList.add("split", "sent");
+      p6.innerHTML = '<span class="ln"><b>$</b> npm test</span><span class="ln ok">  128 passing (4s)</span>';
+      p7.append(el("span", "ln ok", t.verdict));
+      setState("p4", "done");
+      p4.textContent = "git commit";
+      setState("p7", "done");
+      badge.textContent = t.badge.done;
+      badge.dataset.state = "done";
+    }
+
+    root.querySelector("[data-replay]")?.addEventListener("click", () => (reduced ? showAll() : play()));
+    if (reduced) {
+      showAll();
+    } else {
+      reset();
+      let started = false;
+      new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && !started) {
+          started = true;
+          play();
+        }
+      }, { threshold: 0.45 }).observe(root);
+    }
+  }
+</script>
+
+<style>
+  .leash {
+    display: grid;
+    grid-template-columns: minmax(18rem, 0.8fr) minmax(0, 1.5fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: center;
+    max-width: 84rem;
+    margin: 0 auto;
+    padding: clamp(6rem, 16vh, 11rem) clamp(1.25rem, 4vw, 4rem);
+  }
+  .text h2 {
+    font: 400 clamp(2.3rem, 4.4vw, 4rem) / 1.02 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+  .text p {
+    margin-top: 1.2rem;
+    color: var(--fg-2);
+    font-size: 1.05rem;
+    max-width: 32rem;
+  }
+  .text code {
+    padding: 0.1em 0.35em;
+    border-radius: 5px;
+    background: var(--night-2);
+    color: var(--fg);
+    font-size: 0.88em;
+  }
+
+  .rig {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+  }
+  .session,
+  .panes {
+    position: relative;
+    border-radius: 14px;
+    background: #050a0b;
+    box-shadow:
+      0 40px 80px -40px rgba(0, 0, 0, 0.95),
+      0 0 0 1px var(--hair);
+    overflow: hidden;
+  }
+  .session-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.3rem;
+    padding: 0 0.85rem;
+    border-bottom: 1px solid var(--hair);
+    font: 500 0.74rem/1 var(--font-sans);
+    color: var(--fg-3);
+  }
+  .session-bar i {
+    width: 0.62rem;
+    height: 0.62rem;
+    border-radius: 50%;
+    background: var(--night-3);
+  }
+  .who {
+    margin-left: 0.6rem;
+  }
+  .who b {
+    color: var(--fg);
+    font-weight: 650;
+  }
+  .badge {
+    margin-left: auto;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(255, 180, 74, 0.14);
+    color: var(--working);
+    font-weight: 650;
+    font-size: 0.7rem;
+  }
+  .badge[data-state="done"] {
+    background: rgba(115, 183, 255, 0.14);
+    color: var(--done);
+  }
+  .session-body {
+    height: 24rem;
+    overflow: hidden;
+    padding: 1rem 1.1rem 3.2rem;
+    font: 450 0.79rem/1.6 var(--font-mono);
+    color: var(--fg);
+  }
+  .replay {
+    position: absolute;
+    right: 0.8rem;
+    bottom: 0.8rem;
+    padding: 0.35rem 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--night-2);
+    color: var(--fg-2);
+    font: 600 0.75rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .replay:hover {
+    color: var(--fg);
+  }
+
+  .panes {
+    display: grid;
+    grid-template-columns: 1fr 0fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 1px;
+    background: var(--hair);
+    transition: grid-template-columns 0.9s var(--ease-out);
+  }
+  .panes.split {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pane {
+    min-width: 0;
+    overflow: hidden;
+    background: #050a0b;
+    transition: box-shadow 0.4s;
+  }
+  /* Panes share the frame's corners, so their highlight follows the same curve. */
+  .pane[data-pane="p4"] {
+    grid-row: 1;
+    border-radius: 14px 14px 0 0;
+  }
+  .pane[data-pane="p6"] {
+    grid-row: 2;
+    border-radius: 0 0 14px 14px;
+  }
+  .pane[data-pane="p7"] {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    border-radius: 0 14px 14px 0;
+  }
+  .panes.split .pane[data-pane="p4"] {
+    border-top-right-radius: 0;
+  }
+  .panes.split .pane[data-pane="p6"] {
+    border-bottom-right-radius: 0;
+  }
+  .pane header {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.7rem;
+    font: 650 0.74rem/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .pane header em {
+    margin-left: auto;
+    font: 500 0.7rem/1 var(--font-mono);
+    font-style: normal;
+    color: var(--fg-3);
+  }
+  .pane header i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--idle);
+    transition: background-color 0.3s;
+  }
+  .pane header i[data-state="working"] {
+    background: var(--working);
+  }
+  .pane header i[data-state="done"] {
+    background: var(--done);
+  }
+  .from {
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    background: rgba(126, 242, 207, 0.14);
+    color: var(--shine);
+    font: 600 0.64rem/1 var(--font-sans);
+  }
+  .pane[data-pane="p6"] .from {
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .panes.sent .pane[data-pane="p6"] .from {
+    opacity: 1;
+  }
+  .pane-body {
+    display: grid;
+    padding: 0 0.7rem 0.7rem;
+    font: 450 0.7rem/1.6 var(--font-mono);
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  .pane[data-pane="p4"] [data-p4] {
+    color: var(--shine);
+  }
+  .panes[data-beam="p4"] .pane[data-pane="p4"],
+  .panes[data-beam="p6"] .pane[data-pane="p6"],
+  .panes[data-beam="p7"] .pane[data-pane="p7"] {
+    box-shadow: inset 0 0 0 1px rgba(126, 242, 207, 0.55), inset 0 0 40px -10px rgba(126, 242, 207, 0.35);
+  }
+  .pane.ping {
+    animation: ping 0.8s var(--ease-out);
+  }
+  @keyframes ping {
+    from {
+      box-shadow: inset 0 0 0 1px rgba(126, 242, 207, 0.9), inset 0 0 50px -6px rgba(126, 242, 207, 0.5);
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .leash {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 640px) {
+    .rig {
+      grid-template-columns: 1fr;
+    }
+    .panes {
+      min-height: 13rem;
+    }
+    .session-body {
+      height: 22rem;
+      font-size: 0.72rem;
+    }
+  }
+</style>
+
+<style is:global>
+  [data-session] .ask {
+    position: sticky;
+    top: -1rem;
+    z-index: 1;
+    margin: -1rem -1.1rem 0.9rem;
+    padding: 0.8rem 1.1rem 0.6rem;
+    border-bottom: 1px solid var(--hair);
+    background: #0a1517;
+    padding: 0.55rem 0.75rem;
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+  }
+  [data-session] .ask b {
+    color: var(--fg-3);
+    font-weight: 500;
+  }
+  [data-session] .say {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0.55rem 0 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    color: var(--fg);
+  }
+  [data-session] .mark {
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-top: 0.45rem;
+    border-radius: 50%;
+    background: var(--fg-2);
+  }
+  [data-session] .mark.tool {
+    margin-top: 0.42rem;
+    background: var(--shine);
+  }
+  [data-session] .call {
+    margin: 0.35rem 0 0.2rem;
+  }
+  [data-session] .call-head {
+    display: flex;
+    gap: 0.6rem;
+  }
+  [data-session] .call-head b {
+    flex: none;
+    font-weight: 650;
+  }
+  [data-session] .call-head .arg {
+    margin-left: -0.6rem;
+    color: var(--fg-2);
+    word-break: break-word;
+  }
+  [data-session] .call-out {
+    padding-left: 1.05rem;
+    color: var(--fg-3);
+  }
+  [data-session] .call-out.ok {
+    color: var(--fg-2);
+  }
+  [data-session] .elbow {
+    margin-right: 0.3rem;
+    color: var(--fg-3);
+  }
+  [data-session] .spin {
+    color: var(--working);
+  }
+  [data-panes] .ln b {
+    color: var(--shine);
+    font-weight: 500;
+  }
+  [data-panes] .ln.dim {
+    color: var(--fg-3);
+  }
+  [data-panes] .ln.ok {
+    color: var(--shine);
+  }
+</style>

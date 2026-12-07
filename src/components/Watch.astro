@@ -1,0 +1,619 @@
+---
+// First viewport and the dive through the pupil into the app.
+import { HOME, LINKS, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const all = HOME[lang];
+const t = all.watch;
+
+// Where the night-vision light stops, in percent of the Canvas screenshot.
+const stops = [
+  { x: 10, y: 61, r: 14, key: "agents" },
+  { x: 86, y: 2.8, r: 11, key: "actions" },
+  { x: 25, y: 2.8, r: 9, key: "profiles" },
+  { x: 58, y: 48, r: 80, key: "canvas" },
+] as const;
+const steps = stops.map((stop) => ({ ...stop, ...t.steps[stop.key] }));
+const legend = t.legend;
+---
+
+<section class="watch" id="top" data-watch data-sim={JSON.stringify(t.sim)}>
+  <div class="stage" data-stage>
+    <canvas class="night" data-night aria-hidden="true"></canvas>
+    <svg class="eyes-fallback" viewBox="-5 -1.4 10 2.8" aria-hidden="true">
+      <defs>
+        <radialGradient id="iris" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse">
+          <stop offset="0.1" stop-color="#f5dc5c"></stop>
+          <stop offset="0.55" stop-color="#8fe561"></stop>
+          <stop offset="0.9" stop-color="#4fe8c0"></stop>
+          <stop offset="1" stop-color="#0a3a33"></stop>
+        </radialGradient>
+      </defs>
+      <g transform="translate(-1.5 0)">
+        <path d="M-1 0.05 Q0 1.2 1 -0.2 Q0 -0.95 -1 0.05Z" fill="url(#iris)"></path>
+        <ellipse rx="0.07" ry="0.55" fill="#000"></ellipse>
+      </g>
+      <g transform="translate(1.5 0)">
+        <path d="M1 0.05 Q0 1.2 -1 -0.2 Q0 -0.95 1 0.05Z" fill="url(#iris)"></path>
+        <ellipse rx="0.07" ry="0.55" fill="#000"></ellipse>
+      </g>
+    </svg>
+
+    <ul class="lanterns" data-lanterns aria-label={t.lanterns}></ul>
+
+    <div class="pitch" data-pitch>
+      <h1>
+        <span class="line">{t.h1[0]}</span>
+        <span class="line second">{t.h1[1]}</span>
+      </h1>
+      <p class="lede">{t.lede}</p>
+      <div class="cta">
+        <a class="btn btn-lit" href={LINKS.dmg}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"></path>
+          </svg>
+          {t.download}
+        </a>
+        <button
+          class="brew"
+          type="button"
+          data-copy="brew install --cask onevcat/tap/prowl"
+          data-copy-label={all.copy.copy}
+          data-copied-label={all.copy.copied}
+          aria-label={all.copy.brewLabel}
+        >
+          <span><span class="prompt">$</span> brew install --cask onevcat/tap/prowl</span>
+          <span class="copy">{all.copy.copy}</span>
+        </button>
+      </div>
+      <p class="fine">{t.fine[0]}<a href={LINKS.mirror}>{t.fine[1]}</a>{t.fine[2]}</p>
+    </div>
+
+    <p class="hint" data-hint aria-hidden="true">
+      <span class="hint-dot"></span>
+      {t.hint}
+    </p>
+
+    <div class="sight" data-sight>
+      <h2 class="sight-title" data-sight-title>{t.sightTitle}</h2>
+      <figure class="frame" data-frame style="--lx: 50%; --ly: 50%; --lr: 0px;">
+        <img
+          class="shot shot-dim"
+          src="/images/shots/canvas.webp"
+          srcset="/images/shots/canvas-1200.webp 1200w, /images/shots/canvas.webp 2000w"
+          sizes="(max-width: 900px) 94vw, 1100px"
+          width="2000"
+          height="1296"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="shot shot-lit"
+          src="/images/shots/canvas.webp"
+          srcset="/images/shots/canvas-1200.webp 1200w, /images/shots/canvas.webp 2000w"
+          sizes="(max-width: 900px) 94vw, 1100px"
+          width="2000"
+          height="1296"
+          alt={t.shotAlt}
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="reticle" data-reticle aria-hidden="true"></span>
+        <img
+          class="menu-pop"
+          data-menu-pop
+          src="/images/shots/agents-menu-list.webp"
+          width="380"
+          height="740"
+          alt={t.menuAlt}
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
+      <ol class="captions" data-captions>
+        {
+          steps.map((step, index) => (
+            <li
+              class="caption"
+              data-step={index}
+              data-x={step.x}
+              data-y={step.y}
+              data-r={step.r}
+              data-key={step.key}
+            >
+              <h3>{step.title}</h3>
+              <p>{step.body}</p>
+              {step.key === "agents" && (
+                <ul class="legend">
+                  {legend.map(([state, name, meaning]) => (
+                    <li>
+                      <i class="state-dot" data-state={state} aria-hidden="true" />
+                      <b>{name}</b> {meaning}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startWatch } from "../scripts/watch";
+  startWatch();
+</script>
+
+<style>
+  .watch {
+    position: relative;
+    background: var(--night-0);
+  }
+  .stage {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 640px;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .night {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+  .eyes-fallback {
+    position: absolute;
+    left: 50%;
+    top: 27%;
+    width: min(46vw, 520px);
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0 24px rgba(126, 242, 207, 0.45));
+    z-index: 0;
+  }
+  .watch.has-gl .eyes-fallback {
+    display: none;
+  }
+
+  /* Lanterns: each one is a lit pane somewhere in the dark. */
+  .lanterns {
+    list-style: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .pitch {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--eye-y, 27vh) + var(--eye-size, 90px) * 1.3);
+    z-index: 2;
+    width: min(64rem, 92vw);
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  h1 {
+    font: 400 clamp(2.5rem, 5.4vw, 5.4rem) / 0.98 var(--font-display);
+    letter-spacing: -0.025em;
+    color: var(--fg);
+    text-wrap: balance;
+    text-shadow: 0 2px 40px rgba(0, 0, 0, 0.8);
+  }
+  h1 .line {
+    display: block;
+  }
+  h1 .second {
+    color: var(--shine);
+    text-shadow: 0 0 42px rgba(126, 242, 207, 0.35);
+  }
+  .lede {
+    max-width: 40rem;
+    margin: 1.6rem auto 0;
+    color: var(--fg-2);
+    font-size: clamp(1rem, 1.25vw, 1.18rem);
+    line-height: 1.55;
+    text-wrap: pretty;
+    text-shadow: 0 1px 18px rgba(0, 0, 0, 0.9);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+  .fine {
+    margin-top: 1.1rem;
+    color: var(--fg-3);
+    font-size: 0.85rem;
+  }
+  .fine a {
+    color: var(--fg-2);
+  }
+
+  .hint {
+    position: absolute;
+    left: 50%;
+    bottom: 1.6rem;
+    z-index: 2;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--fg-3);
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--blocked);
+    box-shadow: 0 0 10px var(--blocked);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  /* The sight: what the cat sees once you are through the pupil. */
+  .sight {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-rows: auto 1fr;
+    gap: 1.25rem 3rem;
+    align-items: center;
+    padding: calc(var(--nav-height) + 2rem) clamp(1.25rem, 4vw, 4rem) 3rem;
+    background: radial-gradient(120% 90% at 40% 50%, #071315 0%, #020404 70%);
+    visibility: hidden;
+  }
+  .sight-title {
+    grid-column: 1 / -1;
+    font: 400 clamp(1.9rem, 3.4vw, 3.2rem) / 1.05 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .frame {
+    position: relative;
+    align-self: center;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow:
+      0 40px 90px -30px rgba(0, 0, 0, 0.95),
+      0 0 0 1px rgba(166, 230, 214, 0.1);
+    transform-origin: 50% 60%;
+  }
+  .shot {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .shot-dim {
+    filter: brightness(0.26) saturate(0.2) contrast(1.1);
+  }
+  .shot-lit {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 55%, transparent 100%);
+    mask-image: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 55%, transparent 100%);
+  }
+  .reticle {
+    position: absolute;
+    left: var(--lx);
+    top: var(--ly);
+    width: 5.5rem;
+    height: 5.5rem;
+    margin: -2.75rem 0 0 -2.75rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 0 6px rgba(126, 242, 207, 0.08);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .captions {
+    list-style: none;
+    position: relative;
+    align-self: center;
+    min-height: 19rem;
+  }
+  .caption {
+    position: absolute;
+    inset: 0 0 auto 0;
+    opacity: 0;
+  }
+  .caption h3 {
+    font: 400 1.75rem/1.15 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .caption p {
+    margin-top: 0.8rem;
+    color: var(--fg-2);
+    font-size: 1.05rem;
+    line-height: 1.55;
+  }
+  .legend {
+    list-style: none;
+    display: grid;
+    gap: 0.45rem;
+    margin-top: 1.1rem;
+    color: var(--fg-2);
+    font-size: 0.95rem;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .legend b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .menu-pop {
+    position: absolute;
+    left: 20.5%;
+    top: 5%;
+    width: 19%;
+    height: auto;
+    border-radius: 10px;
+    box-shadow:
+      0 30px 60px -20px rgba(0, 0, 0, 0.95),
+      0 0 0 1px rgba(255, 255, 255, 0.08);
+    transform-origin: 30% 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .state-dot {
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--idle);
+  }
+  .state-dot[data-state="blocked"] {
+    background: var(--blocked);
+    box-shadow: 0 0 12px var(--blocked);
+  }
+  .state-dot[data-state="done"] {
+    background: var(--done);
+  }
+  .state-dot[data-state="working"] {
+    background: var(--working);
+  }
+
+
+  /* Without the cinematic timeline (reduced motion, no script) the sight is a plain section. */
+  .watch:not(.is-cinematic) .sight {
+    position: relative;
+    visibility: visible;
+    min-height: auto;
+  }
+  .watch:not(.is-cinematic) .stage {
+    height: auto;
+    overflow: visible;
+  }
+  .watch:not(.is-cinematic) .stage > .night,
+  .watch:not(.is-cinematic) .stage > .lanterns {
+    height: 100svh;
+  }
+  .watch:not(.is-cinematic) .pitch {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    margin: 0 auto;
+    padding: calc(var(--eye-y, 27vh) + var(--eye-size, 90px) * 1.25) 0 8rem;
+  }
+  .watch:not(.is-cinematic) .hint {
+    display: none;
+  }
+  .watch:not(.is-cinematic) .captions {
+    display: grid;
+    gap: 2rem;
+  }
+  .watch:not(.is-cinematic) .caption {
+    position: static;
+    opacity: 1;
+  }
+  .watch:not(.is-cinematic) .menu-pop {
+    display: none;
+  }
+  .watch:not(.is-cinematic) .shot-lit {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  @media (max-width: 900px) {
+    .sight {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+      gap: 1.25rem;
+    }
+    .captions {
+      min-height: 11rem;
+    }
+    .caption h3 {
+      font-size: 1.4rem;
+    }
+    .caption p {
+      font-size: 0.98rem;
+    }
+  }
+  @media (max-width: 760px) {
+    .hint {
+      white-space: normal;
+      width: 88vw;
+      justify-content: center;
+      text-align: center;
+    }
+  }
+</style>
+
+<style is:global>
+  .lantern {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    pointer-events: auto;
+    transform: translate(-50%, -50%) translate3d(var(--px, 0px), var(--py, 0px), 0) scale(var(--s, 1));
+    filter: blur(var(--blur, 0px));
+    opacity: var(--o, 1);
+    transition: filter 0.6s;
+  }
+  .lantern button {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    gap: 0.35rem;
+    width: 13.5rem;
+    padding: 0.7rem 0.85rem 0.75rem;
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(20, 34, 36, 0.92), rgba(8, 15, 16, 0.92));
+    box-shadow:
+      0 18px 40px -18px rgba(0, 0, 0, 0.9),
+      0 0 0 1px rgba(166, 230, 214, 0.1),
+      0 0 36px -8px var(--halo, transparent);
+    font: 450 0.74rem/1.35 var(--font-mono);
+    color: var(--fg-2);
+    cursor: pointer;
+    transition:
+      box-shadow 0.5s var(--ease-out),
+      transform 0.5s var(--ease-out);
+  }
+  .lantern button:hover {
+    transform: translateY(-3px);
+  }
+  .lantern button:focus-visible {
+    outline: 2px solid var(--shine);
+    outline-offset: 3px;
+  }
+  .lantern .l-head {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+  .lantern .l-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tone, var(--idle));
+    box-shadow: 0 0 10px var(--tone, transparent);
+  }
+  .lantern .l-name {
+    color: var(--fg);
+    font: 650 0.8rem/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .lantern .l-branch {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fg-3);
+  }
+  .lantern .l-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.5rem;
+  }
+  .lantern .l-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lantern .l-act:empty {
+    display: none;
+  }
+  .lantern .l-act {
+    flex: none;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    background: var(--tone);
+    color: #08100f;
+    font: 650 0.7rem/1.2 var(--font-sans);
+  }
+  .lantern[data-state="working"] {
+    --tone: var(--working);
+  }
+  .lantern[data-state="blocked"] {
+    --tone: var(--blocked);
+    --halo: rgba(255, 106, 92, 0.55);
+  }
+  .lantern[data-state="done"] {
+    --tone: var(--done);
+    --halo: rgba(115, 183, 255, 0.35);
+  }
+  .lantern[data-state="idle"] {
+    --tone: var(--idle);
+  }
+  .lantern[data-state="idle"] .l-dot,
+  .lantern[data-state="working"] .l-dot {
+    box-shadow: none;
+  }
+  .lantern[data-state="blocked"] button {
+    animation: lantern-alarm 1.3s ease-in-out infinite;
+  }
+  .lantern[data-state="blocked"] .l-text {
+    color: var(--fg);
+  }
+  @keyframes lantern-alarm {
+    50% {
+      box-shadow:
+        0 18px 40px -18px rgba(0, 0, 0, 0.9),
+        0 0 0 1px rgba(255, 106, 92, 0.6),
+        0 0 46px -4px rgba(255, 106, 92, 0.6);
+    }
+  }
+  .lantern .spin {
+    display: inline-block;
+    width: 1ch;
+    color: var(--working);
+  }
+  .lantern.flash button {
+    animation: lantern-flash 0.9s var(--ease-out);
+  }
+  @keyframes lantern-flash {
+    from {
+      box-shadow:
+        0 0 0 1px rgba(126, 242, 207, 0.9),
+        0 0 60px 4px rgba(126, 242, 207, 0.55);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .lantern button {
+      width: auto;
+      padding: 0.45rem 0.6rem;
+      gap: 0;
+    }
+    .lantern .l-branch,
+    .lantern .l-line {
+      display: none;
+    }
+    .lantern[data-state="blocked"] .l-line {
+      display: flex;
+      margin-top: 0.35rem;
+    }
+    /* On a phone the action alone says enough, and keeps the lantern on screen. */
+    .lantern[data-state="blocked"] .l-text {
+      display: none;
+    }
+  }
+</style>
