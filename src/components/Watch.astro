@@ -2,37 +2,43 @@
 // First viewport and the dive through the pupil into the app.
 const steps = [
   {
-    x: 27,
-    y: 86,
-    r: 15,
-    state: "blocked",
-    title: "Blocked comes first.",
-    body: "Claude Code stopped at a permission prompt. Prowl names that state and puts it at the top of every list, so it never waits for you unnoticed.",
-  },
-  {
-    x: 85,
-    y: 82,
-    r: 15,
-    state: "done",
-    title: "Done, and unread.",
-    body: "Codex finished while you were elsewhere. Its card stays lit until you look at it.",
-  },
-  {
     x: 10,
     y: 61,
     r: 14,
-    state: "working",
-    title: "One roster for every agent.",
-    body: "Active Agents lists every agent in every worktree, tab and split. Click a row, or press ⌥⌃↓, to land in its pane.",
+    key: "agents",
+    title: "Know who needs you.",
+    body: "Active Agents is the roster of every agent in every worktree, tab and split, sorted by what each one needs from you.",
+  },
+  {
+    x: 86,
+    y: 2.8,
+    r: 11,
+    key: "actions",
+    title: "Your routine, one key away.",
+    body: "Custom Actions pin swift build, npm test or claude -p \u201creview this diff\u201d to the toolbar, each with an icon and a hotkey. Set them once, for every repository or just this one.",
+  },
+  {
+    x: 25,
+    y: 2.8,
+    r: 9,
+    key: "profiles",
+    title: "Every agent, launched your way.",
+    body: "Agent Profiles are presets for fifteen agent CLIs: model, reasoning effort, mode, even a separate account. One click starts a fresh agent in this worktree, set up exactly how you like it.",
   },
   {
     x: 58,
     y: 48,
     r: 80,
-    state: "idle",
+    key: "canvas",
     title: "Every card is a live terminal.",
-    body: "This is Canvas: each tab becomes a card you can type into. Select a few, type once, and every selected agent gets it.",
+    body: "This is Canvas: each tab becomes a card you can type into. Select several, type once, and every selected agent gets the same words.",
   },
+];
+const legend = [
+  ["blocked", "Blocked", "waits on your answer"],
+  ["done", "Done", "finished while you were away"],
+  ["working", "Working", "busy on its task"],
+  ["idle", "Idle", "ready for the next one"],
 ];
 ---
 
@@ -114,6 +120,16 @@ const steps = [
           decoding="async"
         />
         <span class="reticle" data-reticle aria-hidden="true"></span>
+        <img
+          class="menu-pop"
+          data-menu-pop
+          src="/images/shots/agents-menu-list.webp"
+          width="380"
+          height="740"
+          alt="The toolbar Agents menu, open: a launch row for each of fifteen agent CLIs, then Manage Workflows and Manage Agent Profiles"
+          loading="lazy"
+          decoding="async"
+        />
       </figure>
       <ol class="captions" data-captions>
         {
@@ -124,13 +140,20 @@ const steps = [
               data-x={step.x}
               data-y={step.y}
               data-r={step.r}
-              data-state={step.state}
+              data-key={step.key}
             >
-              <h3>
-                <i class="state-dot" data-state={step.state} aria-hidden="true" />
-                {step.title}
-              </h3>
+              <h3>{step.title}</h3>
               <p>{step.body}</p>
+              {step.key === "agents" && (
+                <ul class="legend">
+                  {legend.map(([state, name, meaning]) => (
+                    <li>
+                      <i class="state-dot" data-state={state} aria-hidden="true" />
+                      <b>{name}</b> {meaning}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))
         }
@@ -322,7 +345,7 @@ const steps = [
     list-style: none;
     position: relative;
     align-self: center;
-    min-height: 15rem;
+    min-height: 19rem;
   }
   .caption {
     position: absolute;
@@ -330,9 +353,6 @@ const steps = [
     opacity: 0;
   }
   .caption h3 {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
     font: 400 1.75rem/1.15 var(--font-display);
     letter-spacing: -0.01em;
   }
@@ -341,6 +361,37 @@ const steps = [
     color: var(--fg-2);
     font-size: 1.05rem;
     line-height: 1.55;
+  }
+  .legend {
+    list-style: none;
+    display: grid;
+    gap: 0.45rem;
+    margin-top: 1.1rem;
+    color: var(--fg-2);
+    font-size: 0.95rem;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .legend b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .menu-pop {
+    position: absolute;
+    left: 20.5%;
+    top: 5%;
+    width: 19%;
+    height: auto;
+    border-radius: 10px;
+    box-shadow:
+      0 30px 60px -20px rgba(0, 0, 0, 0.95),
+      0 0 0 1px rgba(255, 255, 255, 0.08);
+    transform-origin: 30% 0;
+    opacity: 0;
+    pointer-events: none;
   }
   .state-dot {
     flex: none;
@@ -359,9 +410,7 @@ const steps = [
   .state-dot[data-state="working"] {
     background: var(--working);
   }
-  .state-dot[data-state="idle"] {
-    background: var(--shine);
-  }
+
 
   /* Without the cinematic timeline (reduced motion, no script) the sight is a plain section. */
   .watch:not(.is-cinematic) .sight {
@@ -395,6 +444,9 @@ const steps = [
   .watch:not(.is-cinematic) .caption {
     position: static;
     opacity: 1;
+  }
+  .watch:not(.is-cinematic) .menu-pop {
+    display: none;
   }
   .watch:not(.is-cinematic) .shot-lit {
     -webkit-mask-image: none;

@@ -11,7 +11,8 @@ export interface Star {
   title: string;
   body: string;
   keys?: string[];
-  shot?: { src: string; alt: string; width: number; height: number; focus?: string };
+  shot?: { src: string; full?: string; alt: string; width: number; height: number; focus?: string };
+  /** Lines of a terminal session. A line that starts with "#" is a comment. */
   code?: string[];
   manual: string;
 }
@@ -25,7 +26,7 @@ export const MAJOR: Star[] = [
     x: 812,
     y: 506,
     title: "Agent Island",
-    body: "Your agent roster wraps around the notch and stays above every app. Blocked and Done cells drop below the bar the moment they happen. Click one, and Prowl opens that exact pane.",
+    body: "Your whole fleet sits around the notch and floats above every app, so you can work in Xcode or a browser and still see every agent. Blocked and Done drop below the bar the moment they happen. Click one, or press its number, and you are in that exact pane.",
     keys: ["1…9", "↩"],
     shot: {
       src: "/images/shots/agent-island-roster.webp",
@@ -43,7 +44,7 @@ export const MAJOR: Star[] = [
     x: 816,
     y: 408,
     title: "Active Agents",
-    body: "Every agent in every worktree, tab and split, in one list, in the order to look at them: blocked, done, working, idle. Walk away, and a notification tells you when one finishes or asks.",
+    body: "One live roster for every agent in every repository, worktree, tab and split, ordered by what each one needs from you. Step away, and Prowl notifies you when one finishes or asks. ⌘⌥U jumps straight to the latest.",
     keys: ["⌥⌃↓", "⌘⌥U"],
     shot: {
       src: "/images/shots/active-agents.webp",
@@ -61,7 +62,7 @@ export const MAJOR: Star[] = [
     x: 864,
     y: 541,
     title: "Agent detection",
-    body: "Whiskers feel what eyes cannot. Prowl reads fifteen agent CLIs and knows when each is working, blocked or done, even through ssh and inside tmux on another machine.",
+    body: "Fifteen agent CLIs, from Claude Code and Codex to Gemini, Cursor, Copilot and Pi. Prowl reads each one through its hooks, its logs and its screen, and knows whether it is working, blocked or done. It sees through ssh and into tmux on other machines, with nothing installed there.",
     shot: {
       src: "/images/shots/remote-ssh.webp",
       alt: "A pane running ssh and tmux with Codex on a remote host; the toolbar shows that agent detection is on",
@@ -79,10 +80,11 @@ export const MAJOR: Star[] = [
     x: 492,
     y: 346,
     title: "Shelf",
-    body: "Worktrees stand like books on a shelf, each spine in its repository’s colour with its agents’ states underneath. Flip through the stack without leaving the keyboard.",
+    body: "Every worktree stands like a book on a shelf: a spine in its repository’s colour, its tabs and each agent’s state underneath, one book open in the middle. Six agents in flight become a triage you run one keystroke at a time.",
     keys: ["⌘⌃←", "⌘⌃→", "⌘⇧↩"],
     shot: {
       src: "/images/shots/shelf-1200.webp",
+      full: "/images/shots/shelf.webp",
       alt: "Shelf view: worktree spines on both sides of one open terminal",
       width: 1200,
       height: 778,
@@ -97,10 +99,11 @@ export const MAJOR: Star[] = [
     x: 676,
     y: 512,
     title: "Canvas",
-    body: "Every open tab becomes a live terminal card on one board. Select several cards, type once, and every selected agent gets the same words.",
+    body: "A zoomable board where every tab is a live terminal card, not a thumbnail. Watch ten agents at once, tile them like a window manager, then select several and type once to brief them all.",
     keys: ["⌘⌥↩", "⌘⌥A"],
     shot: {
       src: "/images/shots/canvas-1200.webp",
+      full: "/images/shots/canvas.webp",
       alt: "Canvas with five live terminal cards and the Active Agents panel",
       width: 1200,
       height: 778,
@@ -115,11 +118,17 @@ export const MAJOR: Star[] = [
     x: 800,
     y: 632,
     title: "The prowl CLI",
-    body: "Your agents get paws of their own. They list panes, send commands and capture the output, read a screen, and start a reviewer beside themselves. Bundled skills teach them how.",
+    body: "Prowl is programmable from the inside. Any agent can list panes, run a command in another pane and get back only its output, read a screen, or start a reviewer beside itself and wait for the verdict. The bundled skills teach Claude Code, Codex and the rest how.",
     code: [
+      "# what is running, and where",
       "prowl list",
+      "# run tests in another pane, get just the output",
       'prowl send p6 "npm test" --capture',
-      "prowl read p4 --last 40 --wait-stable",
+      "# a reviewer beside you; wait for its verdict",
+      'echo "Review this branch" |',
+      '    prowl create pane "$PROWL_PANE_ID" \\',
+      "    --direction right --profile Reviewer --prompt -",
+      "prowl agents wait --dispatch <id>",
     ],
     manual: "/manual/components/cli/",
   },
@@ -131,10 +140,11 @@ export const MAJOR: Star[] = [
     x: 272,
     y: 632,
     title: "Worktrees",
-    body: "One branch per agent, so they never step on each other. ⌘N makes a worktree and Apple Intelligence suggests its name. Pull request, review and CI state sit on every row.",
+    body: "One branch per agent, so they never step on each other. ⌘N makes a worktree with a name from Apple Intelligence, and your setup scripts run on it. Pull request, review and CI state sit on every row; merge or rerun failed jobs from ⌘P.",
     keys: ["⌘N", "⌘⇧Y"],
     shot: {
       src: "/images/shots/new-worktree-1200.webp",
+      full: "/images/shots/new-worktree.webp",
       alt: "New Worktree sheet with a branch name suggested by Apple Intelligence",
       width: 1200,
       height: 857,
@@ -149,9 +159,10 @@ export const MAJOR: Star[] = [
     x: 138,
     y: 538,
     title: "Agent Workflows",
-    body: "The tail curls back on itself. Review Loop puts a reviewer next to the author and loops until the review is clean. Handoff passes the briefing to a different agent.",
+    body: "Not a few presets: a runtime for orchestrating agents. A workflow declares roles and steps: message an agent, launch another from a profile, branch on its verdict, loop until clean, run your own script actions. Prowl drives every step in real, visible panes. Review Loop and Handoff come built in. Your agent can write the next one.",
     shot: {
       src: "/images/shots/workflow-history-1200.webp",
+      full: "/images/shots/workflow-history.webp",
       alt: "Workflow History panel over a Handoff run that needs attention",
       width: 1200,
       height: 718,
@@ -166,10 +177,11 @@ export const MAJOR: Star[] = [
     x: 656,
     y: 634,
     title: "Profiles and Custom Actions",
-    body: "Sharp claws, one key each. Profiles launch any agent with its model, effort and mode. Pin swift build, npm test or claude -p to a toolbar button with a hotkey.",
+    body: "Fifteen runtimes, as many presets as you want: model, reasoning effort, mode, even a separate account per profile. Launch one from the toolbar, ⌘P or a script. Then pin your daily commands, from swift build to claude -p, to toolbar buttons with hotkeys.",
     keys: ["⌘P", "⌘B"],
     shot: {
       src: "/images/shots/agents-popover-1200.webp",
+      full: "/images/shots/agents-popover.webp",
       alt: "The toolbar Agents menu with a workflow section and a launch row for each agent profile",
       width: 1200,
       height: 778,

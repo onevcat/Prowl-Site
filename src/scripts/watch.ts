@@ -485,6 +485,7 @@ function buildDive(root: HTMLElement, eye: EyeState, redraw: () => void) {
   const title = root.querySelector<HTMLElement>("[data-sight-title]")!;
   const frame = root.querySelector<HTMLElement>("[data-frame]")!;
   const reticle = root.querySelector<HTMLElement>("[data-reticle]")!;
+  const menu = root.querySelector<HTMLElement>("[data-menu-pop]");
   const captions = Array.from(root.querySelectorAll<HTMLElement>(".caption"));
   const island = document.querySelector<HTMLElement>(".island-wrap");
 
@@ -535,6 +536,11 @@ function buildDive(root: HTMLElement, eye: EyeState, redraw: () => void) {
     tl.to(reticle, { opacity: r > 40 ? 0 : 1, duration: 0.3 }, at);
     if (index > 0) tl.to(captions[index - 1], { opacity: 0, y: -14, duration: 0.18 }, at);
     tl.fromTo(caption, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.25 }, at + 0.22);
+    // The profiles step opens the Agents menu under its toolbar button, like a click would.
+    if (menu && caption.dataset.key === "profiles") {
+      tl.fromTo(menu, { opacity: 0, scale: 0.92, y: -8 }, { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: "back.out(1.6)" }, at + 0.3);
+      tl.to(menu, { opacity: 0, scale: 0.96, duration: 0.2 }, at + stepLength);
+    }
   });
   tl.to(frame, { "--lr": radius(160), duration: 0.5 }, 3.2 + captions.length * stepLength - 0.5);
   tl.to({}, { duration: 0.4 });

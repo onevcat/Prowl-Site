@@ -33,7 +33,7 @@ const pct = (x: number, y: number) => ({
     <h2 id="nine-title">Nine stars. <span>Nine lives.</span></h2>
     <p>
       Look up: <em>Felis prowlus</em>, the prowling cat. Each bright star is one of the things Prowl does
-      for you. Pick a star.
+      for you. Pick one, or let the sky turn.
     </p>
   </div>
 
@@ -116,11 +116,18 @@ const pct = (x: number, y: number) => ({
     </div>
 
     <article class="plate" id="plate" aria-live="polite" data-plate>
+      <div class="leaves">
       {
         MAJOR.map((s, i) => (
-          <div class="leaf" data-leaf={i} hidden={i !== 0}>
-            <div class="lens">
-              {s.shot ? (
+          <div class="leaf" data-leaf={i} inert={i !== 0} data-on={i === 0 ? "" : undefined}>
+            {s.shot ? (
+              <button
+                type="button"
+                class="lens"
+                data-zoom={s.shot.full ?? s.shot.src}
+                data-zoom-alt={s.shot.alt}
+                aria-label={`Enlarge: ${s.shot.alt}`}
+              >
                 <img
                   src={s.shot.src}
                   alt={s.shot.alt}
@@ -130,17 +137,28 @@ const pct = (x: number, y: number) => ({
                   decoding="async"
                   style={s.shot.focus ? `object-position:${s.shot.focus}` : undefined}
                 />
-              ) : (
-                <pre class="code">
-                  {s.code?.map((line) => (
-                    <code>
-                      <span class="ps">$</span> {line}
-                      {"\n"}
-                    </code>
-                  ))}
-                </pre>
-              )}
-            </div>
+                <span class="zoom-hint" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+              </button>
+            ) : (
+              <div class="lens console" role="img" aria-label={`Terminal: ${s.code?.filter((l) => !l.startsWith("#")).join("; ")}`}>
+                <div class="console-bar" aria-hidden="true"><i /><i /><i /><span>zsh · p4</span></div>
+                <div class="console-body" aria-hidden="true">
+                  {s.code?.map((line) =>
+                    line.startsWith("#") ? (
+                      <span class="c-comment">{line}</span>
+                    ) : line.startsWith(" ") ? (
+                      <span class="c-cont">{line.trim()}</span>
+                    ) : (
+                      <span class="c-cmd">
+                        <b>$</b> {line}
+                      </span>
+                    ),
+                  )}
+                </div>
+              </div>
+            )}
             <h3>{s.title}</h3>
             <p class="body">{s.body}</p>
             <p class="meta">
@@ -164,17 +182,30 @@ const pct = (x: number, y: number) => ({
           </div>
         ))
       }
+      </div>
       <div class="pager">
-        <button type="button" class="nav-btn" data-prev aria-label="Previous star">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-        </button>
-        <span class="count"><b data-index>1</b> / {MAJOR.length}</span>
-        <button type="button" class="nav-btn" data-next aria-label="Next star">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-        </button>
+        <div class="pager-row">
+          <button type="button" class="nav-btn" data-prev aria-label="Previous star">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          </button>
+          <span class="count"><b data-index>1</b> / {MAJOR.length}</span>
+          <button type="button" class="nav-btn" data-next aria-label="Next star">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <span class="progress" aria-hidden="true"><i data-progress></i></span>
       </div>
     </article>
   </div>
+
+  <dialog class="zoom" data-zoom-dialog aria-label="Enlarged screenshot">
+    <form method="dialog" class="zoom-close">
+      <button type="submit" aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+      </button>
+    </form>
+    <img data-zoom-img alt="" />
+  </dialog>
 </section>
 
 <script>
@@ -182,6 +213,7 @@ const pct = (x: number, y: number) => ({
   import { ScrollTrigger } from "gsap/ScrollTrigger";
   gsap.registerPlugin(ScrollTrigger);
 
+  const DWELL = 10_000;
   const root = document.querySelector<HTMLElement>("[data-nine]");
   if (root) {
     const hits = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-star]"));
@@ -189,15 +221,24 @@ const pct = (x: number, y: number) => ({
     const glyphs = Array.from(root.querySelectorAll<SVGGElement>("[data-glyph]"));
     const edges = Array.from(root.querySelectorAll<SVGLineElement>(".edges line"));
     const indexLabel = root.querySelector<HTMLElement>("[data-index]")!;
+    const progress = root.querySelector<HTMLElement>("[data-progress]")!;
+    const plate = root.querySelector<HTMLElement>("[data-plate]")!;
+    const dialog = root.querySelector<HTMLDialogElement>("[data-zoom-dialog]")!;
+    const zoomImg = root.querySelector<HTMLImageElement>("[data-zoom-img]")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let current = -1;
-    let auto = true;
-    let timer = 0;
-    let visible = false;
 
-    function select(index: number, fromUser = false) {
+    // The sky turns by itself: one star every ten seconds. Reading the plate,
+    // an enlarged screenshot, or the section being off screen holds the clock.
+    let elapsed = 0;
+    let last = 0;
+    let visible = false;
+    let hovering = false;
+    const holds = () => !visible || hovering || dialog.open || document.hidden;
+
+    function select(index: number) {
       index = (index + hits.length) % hits.length;
-      if (fromUser) auto = false;
+      elapsed = 0;
       if (index === current) return;
       const previous = leaves[current];
       current = index;
@@ -207,53 +248,70 @@ const pct = (x: number, y: number) => ({
       edges.forEach((e) => e.classList.toggle("hot", e.dataset.a === id || e.dataset.b === id));
       indexLabel.textContent = String(index + 1);
       const next = leaves[index];
-      if (previous && previous !== next && !reduced) {
-        gsap.to(previous, {
-          opacity: 0,
-          y: -8,
-          filter: "blur(6px)",
-          duration: 0.22,
-          onComplete: () => {
-            previous.hidden = true;
-            next.hidden = false;
-            gsap.fromTo(next, { opacity: 0, y: 10, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" });
-          },
-        });
+      // Every leaf shares one grid cell, so the plate keeps the height of the
+      // tallest leaf and nothing around it moves when the star changes.
+      leaves.forEach((l) => {
+        const on = l === next;
+        l.inert = !on;
+        l.toggleAttribute("data-on", on);
+      });
+      if (!reduced && previous && previous !== next) {
+        gsap.killTweensOf([previous, next]);
+        gsap.to(previous, { opacity: 0, filter: "blur(6px)", duration: 0.25, ease: "power1.in" });
+        gsap.fromTo(next, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.55, delay: 0.12, ease: "expo.out" });
       } else {
-        leaves.forEach((l, i) => (l.hidden = i !== index));
+        leaves.forEach((l) => gsap.set(l, { opacity: l === next ? 1 : 0 }));
       }
-      schedule();
     }
 
-    function schedule() {
-      clearTimeout(timer);
-      if (auto && visible && !reduced) timer = window.setTimeout(() => select(current + 1), 6000);
+    function tick(now: number) {
+      const dt = last ? now - last : 0;
+      last = now;
+      if (!holds()) {
+        elapsed += dt;
+        if (elapsed >= DWELL) select(current + 1);
+      }
+      progress.style.transform = `scaleX(${Math.min(elapsed / DWELL, 1).toFixed(4)})`;
+      root!.classList.toggle("is-held", holds());
+      requestAnimationFrame(tick);
     }
 
     hits.forEach((hit, i) => {
-      hit.addEventListener("click", () => select(i, true));
-      hit.addEventListener("mouseenter", () => select(i, true));
+      hit.addEventListener("click", () => select(i));
+      hit.addEventListener("mouseenter", () => select(i));
       hit.addEventListener("keydown", (e) => {
         if (e.key === "ArrowRight" || e.key === "ArrowDown") {
           e.preventDefault();
-          select(i + 1, true);
+          select(i + 1);
           hits[current].focus();
         } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
           e.preventDefault();
-          select(i - 1, true);
+          select(i - 1);
           hits[current].focus();
         }
       });
     });
-    root.querySelector("[data-prev]")?.addEventListener("click", () => select(current - 1, true));
-    root.querySelector("[data-next]")?.addEventListener("click", () => select(current + 1, true));
+    root.querySelector("[data-prev]")?.addEventListener("click", () => select(current - 1));
+    root.querySelector("[data-next]")?.addEventListener("click", () => select(current + 1));
+    plate.addEventListener("pointerenter", (e) => (hovering = e.pointerType === "mouse"));
+    plate.addEventListener("pointerleave", () => (hovering = false));
 
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      schedule();
-    }, { threshold: 0.35 }).observe(root);
+    // Screenshots open full size in a modal dialog.
+    root.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((lens) => {
+      lens.addEventListener("click", () => {
+        zoomImg.src = lens.dataset.zoom!;
+        zoomImg.alt = lens.dataset.zoomAlt ?? "";
+        dialog.showModal();
+      });
+    });
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    new IntersectionObserver(([entry]) => (visible = entry.isIntersecting), { threshold: 0.35 }).observe(root);
 
     select(0);
+    if (!reduced) requestAnimationFrame(tick);
 
     if (!reduced) {
       root.classList.add("is-live");
@@ -378,6 +436,29 @@ const pct = (x: number, y: number) => ({
   .glyph.on .ring {
     opacity: 1;
     transform: scale(1);
+    animation: ring-pulse 1.8s ease-out infinite;
+  }
+  .glyph.on .spark {
+    animation: spark-pulse 1.8s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes ring-pulse {
+    0% {
+      transform: scale(0.8);
+      opacity: 1;
+      stroke-width: 1.8;
+    }
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+      stroke-width: 0.6;
+    }
+  }
+  @keyframes spark-pulse {
+    50% {
+      transform: scale(1.35) rotate(45deg);
+    }
   }
 
   .star-hit {
@@ -437,11 +518,22 @@ const pct = (x: number, y: number) => ({
       inset 0 1px 0 rgba(166, 230, 214, 0.08);
   }
   .lens {
+    all: unset;
+    box-sizing: border-box;
     position: relative;
+    display: block;
+    width: 100%;
     aspect-ratio: 16 / 10;
     border-radius: 12px;
     overflow: hidden;
     background: #020404;
+  }
+  button.lens {
+    cursor: zoom-in;
+  }
+  button.lens:focus-visible {
+    outline: 2px solid var(--shine);
+    outline-offset: 3px;
   }
   .lens img {
     width: 100%;
@@ -449,6 +541,10 @@ const pct = (x: number, y: number) => ({
     object-fit: cover;
     object-position: 0 0;
     filter: saturate(0.92);
+    transition: transform 0.8s var(--ease-out);
+  }
+  button.lens:hover img {
+    transform: scale(1.03);
   }
   .lens::after {
     content: "";
@@ -458,17 +554,90 @@ const pct = (x: number, y: number) => ({
     box-shadow: inset 0 0 50px 4px rgba(2, 4, 4, 0.75), inset 0 0 0 1px rgba(166, 230, 214, 0.1);
     pointer-events: none;
   }
-  .code {
+  .zoom-hint {
+    position: absolute;
+    left: 0.7rem;
+    bottom: 0.7rem;
+    z-index: 1;
     display: grid;
-    align-content: center;
-    height: 100%;
-    padding: 1.2rem 1.4rem;
-    font: 450 clamp(0.72rem, 0.95vw, 0.88rem) / 1.9 var(--font-mono);
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: rgba(3, 6, 7, 0.72);
     color: var(--fg);
-    white-space: pre-wrap;
+    opacity: 0.75;
+    transition: opacity 0.3s, transform 0.5s var(--ease-out);
   }
-  .code .ps {
+  .zoom-hint svg {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+  button.lens:hover .zoom-hint {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  .console {
+    display: flex;
+    flex-direction: column;
+    background: #040809;
+  }
+  .console-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2rem;
+    padding: 0 0.8rem;
+    border-bottom: 1px solid var(--hair);
+    font: 600 0.7rem/1 var(--font-sans);
+    color: var(--fg-3);
+  }
+  .console-bar i {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--night-3);
+  }
+  .console-bar span {
+    margin-left: 0.5rem;
+  }
+  .console-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1;
+    gap: 0.1rem;
+    padding: 0.9rem 1rem;
+    font: 450 clamp(0.66rem, 0.82vw, 0.8rem) / 1.6 var(--font-mono);
+    color: var(--fg);
+    white-space: pre;
+    overflow: hidden;
+  }
+  .c-comment {
+    margin-top: 0.45rem;
+    color: var(--fg-3);
+  }
+  .c-comment:first-child {
+    margin-top: 0;
+  }
+  .c-cont {
+    padding-left: 2.2ch;
+  }
+  .c-cmd b {
     color: var(--shine);
+    font-weight: 500;
+  }
+  .leaves {
+    display: grid;
+  }
+  .leaf {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .leaf:not([data-on]) {
+    opacity: 0;
+    pointer-events: none;
   }
   .plate h3 {
     margin: 1.3rem 0.3rem 0;
@@ -479,7 +648,6 @@ const pct = (x: number, y: number) => ({
     margin: 0.7rem 0.3rem 0;
     color: var(--fg-2);
     line-height: 1.55;
-    min-height: 6.2em;
   }
   .meta {
     display: flex;
@@ -529,16 +697,39 @@ const pct = (x: number, y: number) => ({
     position: absolute;
     top: 1.75rem;
     right: 1.75rem;
-    display: flex;
-    align-items: center;
+    z-index: 2;
+    display: grid;
     gap: 0.3rem;
-    padding: 0.2rem;
-    border-radius: 999px;
+    padding: 0.2rem 0.2rem 0.45rem;
+    border-radius: 18px;
     background: rgba(3, 6, 7, 0.72);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     font-size: 0.78rem;
     color: var(--fg-2);
+  }
+  .pager-row {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .progress {
+    display: block;
+    height: 2px;
+    margin: 0 0.85rem;
+    border-radius: 2px;
+    background: rgba(166, 230, 214, 0.16);
+    overflow: hidden;
+  }
+  .progress i {
+    display: block;
+    height: 100%;
+    background: var(--shine);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .is-held .progress i {
+    opacity: 0.45;
   }
   .count b {
     color: var(--fg);
@@ -565,6 +756,69 @@ const pct = (x: number, y: number) => ({
     height: 0.95rem;
   }
 
+  .zoom {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    max-height: none;
+    margin: 0;
+    padding: clamp(1rem, 4vw, 3rem);
+    border: 0;
+    background: transparent;
+    display: none;
+    place-items: center;
+    cursor: zoom-out;
+  }
+  .zoom[open] {
+    display: grid;
+    animation: zoom-in 0.45s var(--ease-out);
+  }
+  .zoom::backdrop {
+    background: rgba(2, 4, 4, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .zoom img {
+    max-width: min(100%, 1800px);
+    max-height: calc(100vh - 6rem);
+    width: auto;
+    height: auto;
+    border-radius: 12px;
+    box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(166, 230, 214, 0.12);
+    cursor: default;
+  }
+  .zoom-close {
+    position: fixed;
+    top: 1.1rem;
+    right: 1.1rem;
+  }
+  .zoom-close button {
+    all: unset;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: rgba(19, 39, 42, 0.9);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .zoom-close button:focus-visible {
+    outline: 2px solid var(--shine);
+  }
+  .zoom-close svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  @keyframes zoom-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
   @media (max-width: 960px) {
     .sky {
       grid-template-columns: 1fr;
@@ -577,8 +831,13 @@ const pct = (x: number, y: number) => ({
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .field circle {
+    .field circle,
+    .glyph.on .ring,
+    .glyph.on .spark {
       animation: none;
+    }
+    .progress {
+      display: none;
     }
   }
 </style>
