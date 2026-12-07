@@ -20,6 +20,12 @@ at the top of `<body>` in `src/layouts/Layout.astro`.
 | Field notes | `src/components/Specs.astro` | The fundamentals on a specimen tag. |
 | Finale | `src/components/Finale.astro` | Download, then the eyes close. |
 
+The home page exists in English (`/`) and Simplified Chinese (`/zh/`). Both render
+`src/components/HomePage.astro`; every word lives in `src/i18n/home.ts`, and the Chinese copy
+follows the app's glossary (`docs-ai/070-app-localization/glossary.md` in the Prowl repository).
+Only `/zh/` loads Noto Serif SC, for Chinese headings. The manual and release notes are English
+only.
+
 The cat silhouette (`src/components/Cat.astro`, `src/data/cat-path.ts`) is traced from the app
 icon with potrace, in the icon's 1024 px coordinate space, so the constellation stars and the
 silhouette share coordinates.

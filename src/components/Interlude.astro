@@ -1,11 +1,15 @@
 ---
 // A quiet passage after the dive: the words light up as the eyes adjust.
-const sentence = [
-  ["You", "don’t", "type", "commands", "anymore."],
-  ["You", "run", "a", "pack."],
-  ["The", "hard", "part", "isn’t", "running", "them."],
-  ["It’s", "knowing", "*which", "*one", "*needs", "*you."],
-];
+import { HOME, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const t = HOME[lang].interlude;
+const sentence = t.lines;
+// Chinese runs its words together; English needs the spaces back.
+const gap = lang === "en" ? " " : "";
 const agents = [
   "Claude Code",
   "Codex",
@@ -27,12 +31,15 @@ const states = ["working", "done", "idle", "working", "blocked", "working", "idl
 ---
 
 <section class="interlude" data-interlude>
-  <p class="words" data-words>
+  <p class="words" data-words lang={lang === "en" ? undefined : "zh-Hans"}>
     {
       sentence.map((line) => (
         <span class="phrase">
           {line.map((word) => (
-            <span class:list={["w", { key: word.startsWith("*") }]}>{word.replace("*", "")} </span>
+            <>
+              <span class:list={["w", { key: word.startsWith("*") }]}>{word.replace("*", "") + gap}</span>
+              {lang !== "en" && <wbr />}
+            </>
           ))}
         </span>
       ))
@@ -41,7 +48,7 @@ const states = ["working", "done", "idle", "working", "blocked", "working", "idl
 </section>
 
 <section class="pack" aria-labelledby="pack-title">
-  <h2 id="pack-title">It works with the pack you already run.</h2>
+  <h2 id="pack-title">{t.pack}</h2>
   <div class="rows" aria-hidden="true">
     {
       [0, 1].map((row) => (
@@ -58,9 +65,7 @@ const states = ["working", "done", "idle", "working", "blocked", "working", "idl
       ))
     }
   </div>
-  <p class="list">
-    Prowl detects {agents.slice(0, -1).join(", ")}, and {agents.at(-1)}. Anything else still runs in a full terminal.
-  </p>
+  <p class="list">{t.list(agents)}</p>
 </section>
 
 <script>
@@ -102,6 +107,11 @@ const states = ["working", "done", "idle", "working", "blocked", "working", "idl
   .phrase {
     display: block;
     margin-bottom: 0.18em;
+  }
+  /* Chinese breaks only between the authored phrases. */
+  .words:lang(zh-Hans) {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
   .w.key {
     color: var(--shine);

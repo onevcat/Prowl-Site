@@ -3,23 +3,24 @@ import "@fontsource/gloock/400.css";
 import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 
+import { HOME, LANGS, homePath, htmlLang, type Lang } from "../i18n/home";
+
 interface Props {
   title: string;
   description?: string;
   bodyClass?: string;
+  lang?: Lang;
+  /** The home page exists in every language; other pages are English only. */
+  alternates?: boolean;
 }
 
-const {
-  title,
-  description = "Prowl is a native macOS terminal for running AI coding agents in parallel, each in its own git worktree, and it always knows which one needs you next.",
-  bodyClass,
-} = Astro.props;
+const { title, lang = "en", description = HOME[lang].meta.description, bodyClass, alternates = false } = Astro.props;
 const ogImage = new URL("/og.png", Astro.site).href;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={htmlLang(lang)}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -27,6 +28,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#030607" />
     <link rel="canonical" href={canonical} />
+    {
+      alternates &&
+        LANGS.map((l) => <link rel="alternate" hreflang={htmlLang(l)} href={new URL(homePath(l), Astro.site).href} />)
+    }
+    {alternates && <link rel="alternate" hreflang="x-default" href={new URL("/", Astro.site).href} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/images/prowl-icon-64.png" />
     <link rel="apple-touch-icon" href="/images/prowl-icon-rounded.png" />
@@ -34,6 +40,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content={lang === "zh" ? "zh_CN" : "en_US"} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
@@ -72,8 +79,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     --hair: rgba(166, 230, 214, 0.12);
     --hair-strong: rgba(166, 230, 214, 0.22);
 
-    --font-display: "Gloock", "Times New Roman", serif;
-    --font-sans: "Schibsted Grotesk Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: "Gloock", "Noto Serif SC", "Songti SC", "STSong", "Times New Roman", serif;
+    --font-sans: "Schibsted Grotesk Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+      "Noto Sans SC", "Microsoft YaHei", sans-serif;
     --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --nav-height: 48px;
@@ -122,6 +130,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Chinese headings: Gloock's tight tracking and line height crowd the ideographs. */
+  html:lang(zh-Hans) :is(h1, h2, h3) {
+    letter-spacing: 0.01em !important;
+    line-height: 1.22 !important;
+    /* Break at spaces and punctuation, not inside a phrase; never overflow. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  html:lang(zh-Hans) body {
+    line-height: 1.75;
   }
 
   ::selection {
@@ -279,10 +299,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
       await navigator.clipboard.writeText(button.dataset.copy ?? "");
       button.setAttribute("data-copied", "");
       const label = button.querySelector(".copy");
-      if (label) label.textContent = "Copied";
+      if (label) label.textContent = button.dataset.copiedLabel ?? "Copied";
       setTimeout(() => {
         button.removeAttribute("data-copied");
-        if (label) label.textContent = "Copy";
+        if (label) label.textContent = button.dataset.copyLabel ?? "Copy";
       }, 1600);
     } catch {
       /* Clipboard denied: the command stays visible to select by hand. */

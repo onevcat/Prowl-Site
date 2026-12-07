@@ -1,16 +1,21 @@
 ---
 import Cat from "./Cat.astro";
+import { HOME, LINKS, homePath, htmlLang, type Lang } from "../i18n/home";
 
 interface Props {
   active?: "home" | "details" | "manual" | "releases" | "none";
   island?: boolean;
+  lang?: Lang;
 }
 
-const { active = "none", island = false } = Astro.props;
+const { active = "none", island = false, lang = "en" } = Astro.props;
+const t = HOME[lang].nav;
+const other: Lang = lang === "en" ? "zh" : "en";
+const states = ["blocked", "done", "working", "idle"] as const;
 ---
 
 <header class="menubar" data-menubar>
-  <a href="/" class="brand" aria-label="Prowl home">
+  <a href={homePath(lang)} class="brand" aria-label="Prowl">
     <Cat class="brand-cat" />
     <span>Prowl</span>
   </a>
@@ -18,27 +23,14 @@ const { active = "none", island = false } = Astro.props;
   {
     island && (
       <div class="island-wrap">
-        <div class="island" data-island role="status" aria-live="polite" aria-label="Agents on this page">
-          <span class="island-cell" data-state="blocked">
-            <i />
-            <b data-count="blocked">0</b>
-            <span class="visually-hidden">blocked</span>
-          </span>
-          <span class="island-cell" data-state="done">
-            <i />
-            <b data-count="done">0</b>
-            <span class="visually-hidden">done</span>
-          </span>
-          <span class="island-cell" data-state="working">
-            <i />
-            <b data-count="working">0</b>
-            <span class="visually-hidden">working</span>
-          </span>
-          <span class="island-cell" data-state="idle">
-            <i />
-            <b data-count="idle">0</b>
-            <span class="visually-hidden">idle</span>
-          </span>
+        <div class="island" data-island role="status" aria-live="polite" aria-label={t.island}>
+          {states.map((state) => (
+            <span class="island-cell" data-state={state}>
+              <i />
+              <b data-count={state}>0</b>
+              <span class="visually-hidden">{t.states[state]}</span>
+            </span>
+          ))}
         </div>
         <div class="island-drops" data-island-drops />
       </div>
@@ -46,11 +38,14 @@ const { active = "none", island = false } = Astro.props;
   }
 
   <nav class="links" aria-label="Main">
-    <a href="/#nine-lives" class="link hide-sm">Features</a>
-    <a href="/manual/" class:list={["link", { active: active === "manual" }]}>Manual</a>
-    <a href="/releases" class:list={["link hide-sm", { active: active === "releases" }]}>Releases</a>
-    <a href="https://github.com/onevcat/Prowl" class="link hide-sm" rel="noopener">GitHub</a>
-    <a href="https://github.com/onevcat/Prowl/releases/latest/download/Prowl.dmg" class="get">Download</a>
+    <a href={`${homePath(lang)}#nine-lives`} class="link hide-sm">{t.features}</a>
+    <a href="/manual/" class:list={["link", { active: active === "manual" }]}>{t.manual}</a>
+    <a href="/releases" class:list={["link hide-sm", { active: active === "releases" }]}>{t.releases}</a>
+    <a href={LINKS.github} class="link hide-sm" rel="noopener">GitHub</a>
+    <a href={homePath(other)} class="link lang-link" hreflang={htmlLang(other)} lang={htmlLang(other)} aria-label={t.otherLabel}>
+      {t.other}
+    </a>
+    <a href={LINKS.dmg} class="get">{t.download}</a>
   </nav>
 </header>
 
@@ -121,6 +116,10 @@ const { active = "none", island = false } = Astro.props;
   .link.active {
     color: var(--fg);
     background: rgba(166, 230, 214, 0.07);
+  }
+  .lang-link {
+    font-size: 0.82rem;
+    font-weight: 600;
   }
   .get {
     margin-left: 0.5rem;
@@ -229,8 +228,14 @@ const { active = "none", island = false } = Astro.props;
     }
   }
   @media (max-width: 520px) {
-    .menubar:has(.island-wrap) .link {
+    .menubar:has(.island-wrap) .link:not(.lang-link) {
       display: none;
+    }
+    /* Beside the cat, clear of the island in the middle. */
+    .menubar:has(.island-wrap) .lang-link {
+      position: absolute;
+      left: 3.5rem;
+      top: calc((var(--nav-height) - 1.9rem) / 2);
     }
   }
 </style>
@@ -277,6 +282,9 @@ const { active = "none", island = false } = Astro.props;
   }
   .island-drop strong {
     font-weight: 650;
+    white-space: nowrap;
+  }
+  .island-drop .verb {
     white-space: nowrap;
   }
   .island-drop[data-state="blocked"] .verb {

@@ -62,4 +62,5 @@
 - The home page follows the "Eyes in the Dark" direction contract at the top of `<body>` in `src/layouts/Layout.astro`. Read it before changing the look.
 - Light belongs to the subject: the eyes and the agent state colours (blocked, done, working, idle). Do not add decorative glows to buttons or cards.
 - Every animated scene needs a still version under `prefers-reduced-motion`.
+- Home page copy lives in `src/i18n/home.ts` for both English and Simplified Chinese. Change both languages together; Chinese follows the app glossary (`docs-ai/070-app-localization/glossary.md` in the Prowl repository).
 - Demo content (agents, prompts, the night shift) is illustrative; product claims must match the Prowl repository.

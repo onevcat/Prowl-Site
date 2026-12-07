@@ -1,83 +1,68 @@
 ---
 // The prowl CLI, acted out by an agent. The commands are real; the transcript is illustrative.
-const task = "Fix the flaky retry test. Get a second opinion before you commit.";
-const script = [
-  { say: "Let me see what else is open in this worktree.", cmd: "prowl list", out: "p4 Claude Code · working    p6 zsh · idle", act: "list" },
-  { say: "I’ll run the suite in p6 and keep only its output.", cmd: 'prowl send p6 "npm test" --capture', out: "128 passing (4s)", act: "send" },
-  {
-    say: "Tests pass. Asking a reviewer to read the diff.",
-    cmd: 'echo "Review this branch" | prowl create pane "$PROWL_PANE_ID" --direction right --profile Reviewer --prompt -',
-    out: "p7 opened on the right: Reviewer",
-    act: "create",
-  },
-  { say: "", cmd: "prowl agents wait --dispatch <dispatch-id>", out: "p7 delivered its review · verdict: clean", act: "wait" },
-  { say: "The review is clean. Committing the fix.", cmd: "", out: "", act: "done" },
-];
+import { HOME, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const t = HOME[lang].leash;
 ---
 
-<section class="leash" aria-labelledby="leash-title" data-leash>
+<section class="leash" aria-labelledby="leash-title" data-leash data-copy-json={JSON.stringify(t)}>
   <div class="text">
-    <h2 id="leash-title">Your agents can prowl, too.</h2>
-    <p>
-      The <code>prowl</code> command talks to the running app, and it is made for agents. Watch Claude Code in
-      pane p4: it runs the tests in another pane, opens a reviewer beside itself and waits for the verdict. You
-      only asked for the fix.
-    </p>
-    <p>
-      <code>prowl skills install</code> links the bundled skills into Claude Code, Codex and the others, so they
-      know when to reach for it. Every app update updates the skills too.
-    </p>
+    <h2 id="leash-title">{t.title}</h2>
+    <p>{t.p1[0]}<code>{t.p1[1]}</code>{t.p1[2]}</p>
+    <p><code>{t.p2[0]}</code>{t.p2[1]}</p>
   </div>
 
   <div class="rig">
     <div
       class="session"
       role="img"
-      aria-label="Claude Code in pane p4 uses the prowl command on its own: it lists the panes, runs npm test in pane p6, opens a Reviewer agent in a new pane p7, and waits for its verdict."
+      aria-label={t.aria}
     >
       <div class="session-bar">
         <i></i><i></i><i></i>
         <span class="who"><b>Claude Code</b> · p4</span>
-        <span class="badge" data-badge>Working</span>
+        <span class="badge" data-badge>{t.badge.working}</span>
       </div>
       <div class="session-body" data-session aria-hidden="true"></div>
-      <button type="button" class="replay" data-replay>Replay</button>
+      <button type="button" class="replay" data-replay>{t.replay}</button>
     </div>
 
     <div class="panes" aria-hidden="true" data-panes>
       <div class="pane" data-pane="p4">
         <header><i data-state="working"></i>Claude Code <em>p4</em></header>
         <div class="pane-body">
-          <span class="ln dim">› Fix the flaky retry test…</span>
-          <span class="ln" data-p4>thinking</span>
+          <span class="ln dim">{t.taskShort}</span>
+          <span class="ln" data-p4>{t.thinking}</span>
         </div>
       </div>
       <div class="pane" data-pane="p6">
-        <header><i data-state="idle"></i>zsh <span class="from" data-from>from p4</span><em>p6</em></header>
+        <header><i data-state="idle"></i>zsh <span class="from" data-from>{t.from}</span><em>p6</em></header>
         <div class="pane-body" data-p6>
           <span class="ln dim">~/kingfisher (feat/retry)</span>
         </div>
       </div>
       <div class="pane" data-pane="p7">
-        <header><i data-state="working"></i>Reviewer <span class="from">by p4</span><em>p7</em></header>
+        <header><i data-state="working"></i>Reviewer <span class="from">{t.by}</span><em>p7</em></header>
         <div class="pane-body" data-p7>
-          <span class="ln">Reading the diff…</span>
+          <span class="ln">{t.reading}</span>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<script define:vars={{ script, task }}>
-  window.__prowlLeash = { script, task };
-</script>
-
 <script>
+  import type { HomeCopy } from "../i18n/home";
   type Step = { say: string; cmd: string; out: string; act: string };
-  const data = (window as unknown as { __prowlLeash?: { script: Step[]; task: string } }).__prowlLeash;
   const root = document.querySelector<HTMLElement>("[data-leash]");
-  if (root && data) {
-    const { script: steps, task } = data;
+  const t = root ? (JSON.parse(root.dataset.copyJson ?? "null") as HomeCopy["leash"] | null) : null;
+  if (root && t) {
+    const steps: Step[] = t.script;
+    const task = t.task;
     const session = root.querySelector<HTMLElement>("[data-session]")!;
     const badge = root.querySelector<HTMLElement>("[data-badge]")!;
     const panes = root.querySelector<HTMLElement>("[data-panes]")!;
@@ -108,14 +93,14 @@ const script = [
     function reset() {
       session.textContent = "";
       p6.innerHTML = '<span class="ln dim">~/kingfisher (feat/retry)</span>';
-      p7.innerHTML = '<span class="ln">Reading the diff…</span>';
+      p7.replaceChildren(el("span", "ln", t.reading));
       panes.classList.remove("split", "sent");
       panes.dataset.beam = "";
       setState("p4", "working");
-      p4.textContent = "thinking";
+      p4.textContent = t.thinking;
       setState("p6", "idle");
       setState("p7", "working");
-      badge.textContent = "Working";
+      badge.textContent = t.badge.working;
       badge.dataset.state = "working";
       const ask = el("div", "ask");
       ask.append(el("b", "", "›"), document.createTextNode(` ${task}`));
@@ -129,10 +114,13 @@ const script = [
       const span = el("span", "");
       line.appendChild(span);
       session.appendChild(line);
-      for (const word of text.split(" ")) {
+      // Words for English; two characters at a time for Chinese, which has no spaces.
+      const spaced = text.includes(" ") && !/[\u4e00-\u9fff]/.test(text);
+      const chunks = spaced ? text.split(" ") : (text.match(/.{1,2}/gu) ?? [text]);
+      for (const chunk of chunks) {
         if (id !== run) return;
-        span.textContent += (span.textContent ? " " : "") + word;
-        await sleep(55);
+        span.textContent += (spaced && span.textContent ? " " : "") + chunk;
+        await sleep(spaced ? 55 : 45);
       }
     }
 
@@ -143,7 +131,7 @@ const script = [
       call.appendChild(head);
       const result = el("div", "call-out");
       const spinner = el("span", "spin", SPIN[0]);
-      result.append(el("span", "elbow", "⎿"), spinner, document.createTextNode(" Running…"));
+      result.append(el("span", "elbow", "⎿"), spinner, document.createTextNode(` ${t.running}`));
       call.appendChild(result);
       session.appendChild(call);
       p4.textContent = `→ ${step.cmd.replace(/^echo .*\| /, "").split(" ").slice(0, 3).join(" ")}`;
@@ -179,12 +167,12 @@ const script = [
         await sleep(900);
       } else if (name === "wait") {
         focus("p7");
-        badge.textContent = "Waiting on p7";
+        badge.textContent = t.badge.waiting;
         await sleep(1400);
         if (id !== run) return;
-        p7.insertAdjacentHTML("beforeend", '<span class="ln dim">2 nits, fixed by the author</span><span class="ln ok">Verdict: clean</span>');
+        p7.append(el("span", "ln dim", t.nits), el("span", "ln ok", t.verdict));
         setState("p7", "done");
-        badge.textContent = "Working";
+        badge.textContent = t.badge.working;
       }
     }
 
@@ -207,7 +195,7 @@ const script = [
       panes.dataset.beam = "";
       setState("p4", "done");
       p4.textContent = "git commit";
-      badge.textContent = "Done";
+      badge.textContent = t.badge.done;
       badge.dataset.state = "done";
     }
 
@@ -228,11 +216,11 @@ const script = [
       }
       panes.classList.add("split", "sent");
       p6.innerHTML = '<span class="ln"><b>$</b> npm test</span><span class="ln ok">  128 passing (4s)</span>';
-      p7.insertAdjacentHTML("beforeend", '<span class="ln ok">Verdict: clean</span>');
+      p7.append(el("span", "ln ok", t.verdict));
       setState("p4", "done");
       p4.textContent = "git commit";
       setState("p7", "done");
-      badge.textContent = "Done";
+      badge.textContent = t.badge.done;
       badge.dataset.state = "done";
     }
 

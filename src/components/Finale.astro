@@ -1,49 +1,61 @@
 ---
 import Cat from "./Cat.astro";
+import { HOME, LINKS, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const all = HOME[lang];
+const t = all.finale;
 ---
 
 <section class="finale" aria-labelledby="finale-title" data-finale>
   <canvas class="finale-night" data-finale-night aria-hidden="true"></canvas>
   <div class="finale-copy">
-    <h2 id="finale-title">Go prowl.</h2>
-    <p>Free, notarized, and ready for the agents you already run.</p>
+    <h2 id="finale-title">{t.title}</h2>
+    <p>{t.lede}</p>
     <div class="cta">
-      <a class="btn btn-lit" href="https://github.com/onevcat/Prowl/releases/latest/download/Prowl.dmg">
+      <a class="btn btn-lit" href={LINKS.dmg}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"></path>
         </svg>
-        Download for macOS
+        {all.watch.download}
       </a>
-      <button class="brew" type="button" data-copy="brew install --cask onevcat/tap/prowl" aria-label="Copy the Homebrew install command">
+      <button
+        class="brew"
+        type="button"
+        data-copy="brew install --cask onevcat/tap/prowl"
+        data-copy-label={all.copy.copy}
+        data-copied-label={all.copy.copied}
+        aria-label={all.copy.brewLabel}
+      >
         <span><span class="prompt">$</span> brew install --cask onevcat/tap/prowl</span>
-        <span class="copy">Copy</span>
+        <span class="copy">{all.copy.copy}</span>
       </button>
     </div>
-    <p class="after">
-      Then add a repository with <kbd>⌘⇧O</kbd>, press <kbd>⌘N</kbd> for a worktree, and launch an agent from
-      the toolbar.
-    </p>
+    <p class="after">{t.after[0]}<kbd>{t.after[1]}</kbd>{t.after[2]}<kbd>{t.after[3]}</kbd>{t.after[4]}</p>
   </div>
-  <p class="night-note" data-night-note aria-hidden="true">Good night.</p>
+  <p class="night-note" data-night-note aria-hidden="true">{t.night}</p>
 </section>
 
 <footer class="footer">
   <div class="foot-brand">
     <Cat class="foot-cat" />
-    <p>Prowl. Quiet paws, sharp claws.</p>
+    <p>{t.tagline}</p>
   </div>
   <nav class="foot-links" aria-label="Footer">
-    <a href="/manual/">Manual</a>
-    <a href="/releases">Releases</a>
-    <a href="https://github.com/onevcat/Prowl">GitHub</a>
-    <a href="https://apps.apple.com/app/id6831901271">Prowl Mirror</a>
-    <a href="/privacy">Privacy</a>
-    <a href="/terms">Terms</a>
+    <a href="/manual/">{t.links.manual}</a>
+    <a href="/releases">{t.links.releases}</a>
+    <a href={LINKS.github}>GitHub</a>
+    <a href={LINKS.mirror}>Prowl Mirror</a>
+    <a href="/privacy">{t.links.privacy}</a>
+    <a href="/terms">{t.links.terms}</a>
   </nav>
   <p class="foot-fine">
-    Made by <a href="https://x.com/onevcat">@onevcat</a>. Built on{" "}
-    <a href="https://github.com/supabitapp/supacode">Supacode</a> and{" "}
-    <a href="https://github.com/ghostty-org/ghostty">libghostty</a>.
+    {t.made[0]}<a href="https://x.com/onevcat">@onevcat</a>{t.made[1]}<a href="https://github.com/supabitapp/supacode"
+      >Supacode</a
+    >{t.made[2]}<a href="https://github.com/ghostty-org/ghostty">libghostty</a>{t.made[3]}
   </p>
 </footer>
 

@@ -1,6 +1,19 @@
 ---
 import { MAJOR, MINOR, EDGES } from "../data/constellation";
 import { CAT_PATH } from "../data/cat-path";
+import { HOME, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const t = HOME[lang].nine;
+const stars = MAJOR.map((star) => {
+  const words = t.stars[star.id];
+  return { ...star, ...words, shot: star.shot ? { ...star.shot, alt: words.alt } : undefined };
+});
+const sep = lang === "en" ? ", " : "，";
+const colon = lang === "en" ? ": " : "：";
 
 const VB = { x: 96, y: 300, w: 820, h: 380 };
 const points: Record<string, [number, number]> = { ...MINOR };
@@ -30,11 +43,8 @@ const pct = (x: number, y: number) => ({
 
 <section class="nine" id="nine-lives" aria-labelledby="nine-title" data-nine>
   <div class="head">
-    <h2 id="nine-title">Nine stars. <span>Nine lives.</span></h2>
-    <p>
-      Look up: <em>Felis prowlus</em>, the prowling cat. Each bright star is one of the things Prowl does
-      for you. Pick one, or let the sky turn.
-    </p>
+    <h2 id="nine-title">{t.title[0]}<span>{t.title[1]}</span></h2>
+    <p>{t.intro[0]}<em>{t.intro[1]}</em>{t.intro[2]}</p>
   </div>
 
   <div class="sky">
@@ -97,13 +107,13 @@ const pct = (x: number, y: number) => ({
         </g>
       </svg>
       {
-        MAJOR.map((s, i) => (
+        stars.map((s, i) => (
           <button
             type="button"
             class="star-hit"
             style={pct(s.x, s.y)}
             data-star={i}
-            aria-label={`${s.greek} ${s.latin}, ${s.part}: ${s.title}`}
+            aria-label={`${s.greek} ${s.latin}${sep}${s.part}${colon}${s.title}`}
             aria-controls="plate"
           >
             <span class="greek">{s.greek}</span>
@@ -118,7 +128,7 @@ const pct = (x: number, y: number) => ({
     <article class="plate" id="plate" aria-live="polite" data-plate>
       <div class="leaves">
       {
-        MAJOR.map((s, i) => (
+        stars.map((s, i) => (
           <div class="leaf" data-leaf={i} inert={i !== 0} data-on={i === 0 ? "" : undefined}>
             {s.shot ? (
               <button
@@ -126,7 +136,7 @@ const pct = (x: number, y: number) => ({
                 class="lens"
                 data-zoom={s.shot.full ?? s.shot.src}
                 data-zoom-alt={s.shot.alt}
-                aria-label={`Enlarge: ${s.shot.alt}`}
+                aria-label={`${t.enlarge}${colon}${s.shot.alt}`}
               >
                 <img
                   src={s.shot.src}
@@ -142,7 +152,7 @@ const pct = (x: number, y: number) => ({
                 </span>
               </button>
             ) : (
-              <div class="lens console" role="img" aria-label={`Terminal: ${s.code?.filter((l) => !l.startsWith("#")).join("; ")}`}>
+              <div class="lens console" role="img" aria-label={`${t.terminal}${colon}${s.code?.filter((l) => !l.startsWith("#")).join("; ")}`}>
                 <div class="console-bar" aria-hidden="true"><i /><i /><i /><span>zsh · p4</span></div>
                 <div class="console-body" aria-hidden="true">
                   {s.code?.map((line) =>
@@ -173,7 +183,7 @@ const pct = (x: number, y: number) => ({
                 </span>
               )}
               <a href={s.manual} class="more">
-                Manual
+                {t.manual}
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                 </svg>
@@ -185,11 +195,11 @@ const pct = (x: number, y: number) => ({
       </div>
       <div class="pager">
         <div class="pager-row">
-          <button type="button" class="nav-btn" data-prev aria-label="Previous star">
+          <button type="button" class="nav-btn" data-prev aria-label={t.prev}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </button>
           <span class="count"><b data-index>1</b> / {MAJOR.length}</span>
-          <button type="button" class="nav-btn" data-next aria-label="Next star">
+          <button type="button" class="nav-btn" data-next aria-label={t.next}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </button>
         </div>
@@ -198,9 +208,9 @@ const pct = (x: number, y: number) => ({
     </article>
   </div>
 
-  <dialog class="zoom" data-zoom-dialog aria-label="Enlarged screenshot">
+  <dialog class="zoom" data-zoom-dialog aria-label={t.dialog}>
     <form method="dialog" class="zoom-close">
-      <button type="submit" aria-label="Close">
+      <button type="submit" aria-label={t.close}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
       </button>
     </form>

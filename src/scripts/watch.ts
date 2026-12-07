@@ -39,25 +39,20 @@ const AGENTS: Array<[string, string]> = [
   ["Qwen Code", "i18n/zh-hans"],
   ["Grok Build", "feat/export"],
 ];
-const TASKS = [
-  "Reading Sources/Checkout/",
-  "Editing CacheStore.swift",
-  "Running the test suite",
-  "Thinking about retries",
-  "Writing migration 0042",
-  "Grepping for TODO",
-  "Updating snapshots",
-  "Reviewing the diff",
-];
-const PROMPTS = [
-  "Run swift test?",
-  "Allow npm install?",
-  "Edit Package.swift?",
-  "Run go test ./...?",
-  "Push to origin?",
-  "Run the migration?",
-];
-const DONE = ["Done · 14 files", "Done · tests pass", "Done · 3 commits", "Done · PR ready"];
+// The words come from the page (src/i18n/home.ts), so every language shares this script.
+interface SimCopy {
+  tasks: string[];
+  prompts: string[];
+  done: string[];
+  idle: string;
+  allow: string;
+  review: string;
+  verbs: { blocked: string; done: string };
+  label: Record<AgentState, string>;
+  drop: { blocked: string; done: string };
+}
+const fill = (template: string, values: Record<string, string>) =>
+  template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
 
 // Slots in percent of the stage, with depth. The middle column is left for the words.
 const SLOTS_WIDE: Array<[number, number, number]> = [
@@ -94,6 +89,10 @@ export function startWatch() {
   const islandCounts = document.querySelectorAll<HTMLElement>("[data-count]");
   const drops = document.querySelector<HTMLElement>("[data-island-drops]");
 
+  const sim = JSON.parse(root.dataset.sim ?? "{}") as SimCopy;
+  const TASKS = sim.tasks;
+  const PROMPTS = sim.prompts;
+  const DONE = sim.done;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = EyesRenderer.create(canvas);
   if (renderer) root.classList.add("has-gl");
@@ -178,19 +177,14 @@ export function startWatch() {
     } else if (state === "blocked") {
       l.prompt = pick(PROMPTS);
       l.text.textContent = l.prompt;
-      l.act.textContent = "Allow ↵";
+      l.act.textContent = sim.allow;
     } else if (state === "done") {
       l.text.textContent = pick(DONE);
-      l.act.textContent = "Review";
+      l.act.textContent = sim.review;
     } else {
-      l.text.textContent = "Idle · waiting for a task";
+      l.text.textContent = sim.idle;
     }
-    const label = {
-      working: `${l.agent} on ${l.branch} is working.`,
-      blocked: `${l.agent} on ${l.branch} is blocked: ${l.prompt} Click to allow.`,
-      done: `${l.agent} on ${l.branch} is done. Click to review.`,
-      idle: `${l.agent} on ${l.branch} is idle.`,
-    }[state];
+    const label = fill(sim.label[state], { agent: l.agent, branch: l.branch, prompt: l.prompt });
     l.button.setAttribute("aria-label", label);
     updateIsland();
     if (!silent) {
@@ -245,11 +239,12 @@ export function startWatch() {
     drop.type = "button";
     drop.className = "island-drop";
     drop.dataset.state = l.state;
-    const verb = l.state === "blocked" ? "Blocked" : "Done";
+    const kind = l.state === "blocked" ? "blocked" : "done";
+    const verb = sim.verbs[kind];
     drop.innerHTML = `<i></i><strong></strong><span class="verb">${verb}</span><em></em>`;
     drop.querySelector("strong")!.textContent = l.agent;
     drop.querySelector("em")!.textContent = l.branch;
-    drop.setAttribute("aria-label", `${l.agent} ${verb}. Click to ${l.state === "blocked" ? "allow" : "review"}.`);
+    drop.setAttribute("aria-label", fill(sim.drop[kind], { agent: l.agent }));
     drop.addEventListener("click", () => answer(l));
     drop.addEventListener("retire", () => hideDrop(l));
     drops.appendChild(drop);

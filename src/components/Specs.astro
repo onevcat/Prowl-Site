@@ -1,27 +1,18 @@
 ---
-const rows: Array<[string, string]> = [
-  ["Engine", "libghostty, the Ghostty terminal engine. No Electron, no web views."],
-  ["Your terminal", "Your Ghostty config is respected. CJK-safe out of the box."],
-  ["Agents", "Fifteen CLIs detected: working, blocked, done or idle."],
-  ["Branches", "A git worktree per agent. ⌘N, with a suggested name."],
-  ["Changes", "⌘⇧Y shows the diff. Pull request, review and CI on every row."],
-  ["Other machines", "Any host in your ~/.ssh/config. Nothing to install there."],
-  ["Workspaces", "Several repositories in one folder, for one agent."],
-  ["Everything else", "⌘P reaches every action by name. Every shortcut remaps."],
-  ["Updates", "Notarized builds, kept current by Sparkle."],
-  ["Languages", "English and 简体中文."],
-  ["Price", "Free. FSL-1.1, Apache 2.0 two years after each release."],
-  ["Requires", "macOS 26 or later."],
-];
+import { HOME, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const t = HOME[lang].specs;
+const rows = t.rows;
 ---
 
 <section class="specs" aria-labelledby="specs-title">
   <div class="lead">
-    <h2 id="specs-title">Native to the whiskers.</h2>
-    <p>
-      Prowl is a Mac app through and through: real terminals on the Ghostty engine, real git worktrees, the
-      keyboard everywhere. The animal behind the tricks.
-    </p>
+    <h2 id="specs-title">{t.title}</h2>
+    <p>{t.lead}</p>
   </div>
 
   <div class="tag-wrap">
@@ -30,7 +21,7 @@ const rows: Array<[string, string]> = [
       <span class="hole" aria-hidden="true"></span>
       <header>
         <h3><em>Felis prowlus</em></h3>
-        <p>Field notes</p>
+        <p>{t.notes}</p>
       </header>
       <dl>
         {

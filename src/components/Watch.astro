@@ -1,48 +1,26 @@
 ---
 // First viewport and the dive through the pupil into the app.
-const steps = [
-  {
-    x: 10,
-    y: 61,
-    r: 14,
-    key: "agents",
-    title: "Know who needs you.",
-    body: "Active Agents is the roster of every agent in every worktree, tab and split, sorted by what each one needs from you.",
-  },
-  {
-    x: 86,
-    y: 2.8,
-    r: 11,
-    key: "actions",
-    title: "Your routine, one key away.",
-    body: "Custom Actions pin swift build, npm test or claude -p \u201creview this diff\u201d to the toolbar, each with an icon and a hotkey. Set them once, for every repository or just this one.",
-  },
-  {
-    x: 25,
-    y: 2.8,
-    r: 9,
-    key: "profiles",
-    title: "Every agent, launched your way.",
-    body: "Agent Profiles are presets for fifteen agent CLIs: model, reasoning effort, mode, even a separate account. One click starts a fresh agent in this worktree, set up exactly how you like it.",
-  },
-  {
-    x: 58,
-    y: 48,
-    r: 80,
-    key: "canvas",
-    title: "Every card is a live terminal.",
-    body: "This is Canvas: each tab becomes a card you can type into. Select several, type once, and every selected agent gets the same words.",
-  },
-];
-const legend = [
-  ["blocked", "Blocked", "waits on your answer"],
-  ["done", "Done", "finished while you were away"],
-  ["working", "Working", "busy on its task"],
-  ["idle", "Idle", "ready for the next one"],
-];
+import { HOME, LINKS, type Lang } from "../i18n/home";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const all = HOME[lang];
+const t = all.watch;
+
+// Where the night-vision light stops, in percent of the Canvas screenshot.
+const stops = [
+  { x: 10, y: 61, r: 14, key: "agents" },
+  { x: 86, y: 2.8, r: 11, key: "actions" },
+  { x: 25, y: 2.8, r: 9, key: "profiles" },
+  { x: 58, y: 48, r: 80, key: "canvas" },
+] as const;
+const steps = stops.map((stop) => ({ ...stop, ...t.steps[stop.key] }));
+const legend = t.legend;
 ---
 
-<section class="watch" id="top" data-watch>
+<section class="watch" id="top" data-watch data-sim={JSON.stringify(t.sim)}>
   <div class="stage" data-stage>
     <canvas class="night" data-night aria-hidden="true"></canvas>
     <svg class="eyes-fallback" viewBox="-5 -1.4 10 2.8" aria-hidden="true">
@@ -64,38 +42,43 @@ const legend = [
       </g>
     </svg>
 
-    <ul class="lanterns" data-lanterns aria-label="Demo agents. Blocked ones wait for your click."></ul>
+    <ul class="lanterns" data-lanterns aria-label={t.lanterns}></ul>
 
     <div class="pitch" data-pitch>
       <h1>
-        <span class="line">Ten agents in the dark.</span>
-        <span class="line second">One cat sees them all.</span>
+        <span class="line">{t.h1[0]}</span>
+        <span class="line second">{t.h1[1]}</span>
       </h1>
-      <p class="lede">
-        Prowl is a native macOS terminal for running AI coding agents side by side, each in its own git
-        worktree. It watches every one of them, and shows you which one needs you next.
-      </p>
+      <p class="lede">{t.lede}</p>
       <div class="cta">
-        <a class="btn btn-lit" href="https://github.com/onevcat/Prowl/releases/latest/download/Prowl.dmg">
+        <a class="btn btn-lit" href={LINKS.dmg}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"></path>
           </svg>
-          Download for macOS
+          {t.download}
         </a>
-        <button class="brew" type="button" data-copy="brew install --cask onevcat/tap/prowl" aria-label="Copy the Homebrew install command">
+        <button
+          class="brew"
+          type="button"
+          data-copy="brew install --cask onevcat/tap/prowl"
+          data-copy-label={all.copy.copy}
+          data-copied-label={all.copy.copied}
+          aria-label={all.copy.brewLabel}
+        >
           <span><span class="prompt">$</span> brew install --cask onevcat/tap/prowl</span>
-          <span class="copy">Copy</span>
+          <span class="copy">{all.copy.copy}</span>
         </button>
       </div>
-      <p class="fine">Free · Notarized · macOS 26 or later · <a href="https://apps.apple.com/app/id6831901271">Prowl Mirror</a> for iPhone and iPad</p>
+      <p class="fine">{t.fine[0]}<a href={LINKS.mirror}>{t.fine[1]}</a>{t.fine[2]}</p>
     </div>
 
     <p class="hint" data-hint aria-hidden="true">
-      <span class="hint-dot"></span> A red light is an agent waiting on you. Click it.
+      <span class="hint-dot"></span>
+      {t.hint}
     </p>
 
     <div class="sight" data-sight>
-      <h2 class="sight-title" data-sight-title>This is what the cat sees.</h2>
+      <h2 class="sight-title" data-sight-title>{t.sightTitle}</h2>
       <figure class="frame" data-frame style="--lx: 50%; --ly: 50%; --lr: 0px;">
         <img
           class="shot shot-dim"
@@ -115,7 +98,7 @@ const legend = [
           sizes="(max-width: 900px) 94vw, 1100px"
           width="2000"
           height="1296"
-          alt="Prowl Canvas: five live terminal cards. Claude Code waits at a permission prompt, Codex is done, and the Active Agents panel lists every agent with its state."
+          alt={t.shotAlt}
           loading="lazy"
           decoding="async"
         />
@@ -126,7 +109,7 @@ const legend = [
           src="/images/shots/agents-menu-list.webp"
           width="380"
           height="740"
-          alt="The toolbar Agents menu, open: a launch row for each of fifteen agent CLIs, then Manage Workflows and Manage Agent Profiles"
+          alt={t.menuAlt}
           loading="lazy"
           decoding="async"
         />
@@ -627,6 +610,10 @@ const legend = [
     .lantern[data-state="blocked"] .l-line {
       display: flex;
       margin-top: 0.35rem;
+    }
+    /* On a phone the action alone says enough, and keeps the lantern on screen. */
+    .lantern[data-state="blocked"] .l-text {
+      display: none;
     }
   }
 </style>
