@@ -15,26 +15,40 @@ const events = [
     screen: 1,
   },
   {
+    time: "01:12",
+    state: "done",
+    title: "Fixed, and it tells you how.",
+    body: "Mirror reads the session as a clean chat: tool calls folded, the answer in full. The cause, the fix, fifty green runs. Reply right there if you want more.",
+    screen: 2,
+  },
+  {
     time: "02:17",
     state: "working",
-    title: "A reviewer reads the diff.",
-    body: "Review Loop opened a second agent beside the first. They go back and forth until the review comes back clean.",
-    screen: 0,
+    title: "Peek at the live screen.",
+    body: "Codex is still scanning images. One tap turns the chat into the live terminal, with esc, ⌃C and the arrows at hand.",
+    screen: 3,
   },
   {
     time: "04:52",
-    state: "done",
-    title: "Codex on the build box is done.",
-    body: "It ran over ssh, inside tmux, on another machine. Prowl saw it finish anyway.",
-    screen: 0,
+    state: "working",
+    title: "One more idea, from bed.",
+    body: "Start a new session from the phone: pick the project and the agent, type the task. It runs on your Mac, with your profile’s settings.",
+    screen: 4,
   },
   {
     time: "07:00",
     state: "done",
     title: "Good morning.",
-    body: "Agent Island: four done, nothing blocked. Coffee first.",
-    screen: 0,
+    body: "The night’s work is done and waiting on the Mac. Coffee first.",
+    screen: 4,
   },
+];
+const screens = [
+  "mirror-agents",
+  "mirror-prompt",
+  "mirror-chat",
+  "mirror-terminal",
+  "mirror-new-session",
 ];
 ---
 
@@ -72,8 +86,11 @@ const events = [
 
     <div class="phone" aria-hidden="true">
       <div class="glass">
-        <img class="screen" data-screen="0" src="/images/shots/mirror-agents.webp" width="660" height="1434" alt="" loading="lazy" decoding="async" />
-        <img class="screen" data-screen="1" src="/images/shots/mirror-prompt.webp" width="660" height="1434" alt="" loading="lazy" decoding="async" />
+        {
+          screens.map((name, i) => (
+            <img class="screen" data-screen={i} src={`/images/shots/${name}.webp`} width="660" height="1434" alt="" loading="lazy" decoding="async" />
+          ))
+        }
       </div>
       <div class="buzz" data-buzz></div>
     </div>
@@ -116,8 +133,6 @@ const events = [
       const [h, m] = t.split(":").map(Number);
       return ((h < 12 ? h + 24 : h) * 60) + m;
     };
-    const start = toMinutes("23:04");
-    const end = toMinutes("07:00");
     let active = -1;
 
     const setEntry = (index: number) => {
@@ -137,17 +152,19 @@ const events = [
     };
     setEntry(0);
 
+    // Every entry gets the same share of the scroll; the clock runs from one
+    // entry's time to the next inside that share, and on past the last one.
+    const stops = entries.map((e) => toMinutes(e.dataset.time!));
+    stops.push(stops[stops.length - 1] + 20);
     const update = (p: number) => {
       root.style.setProperty("--dawn", p.toFixed(4));
-      const minutes = start + (end - start) * p;
+      const span = Math.min(p, 0.9999) * entries.length;
+      const index = Math.floor(span);
+      const minutes = stops[index] + (stops[index + 1] - stops[index]) * (span - index);
       const h = Math.floor(minutes / 60) % 24;
       const m = Math.floor(minutes % 60);
       clock.textContent = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
       dial.style.transform = `rotate(${(minutes / 720) * 360}deg)`;
-      let index = 0;
-      entries.forEach((e, i) => {
-        if (minutes >= toMinutes(e.dataset.time!) - 8) index = i;
-      });
       setEntry(index);
     };
 
@@ -159,7 +176,7 @@ const events = [
       ScrollTrigger.create({
         trigger: target,
         start: "top top",
-        end: () => `+=${window.innerHeight * (ctx.conditions?.wide ? 3 : 2.4)}`,
+        end: () => `+=${window.innerHeight * (ctx.conditions?.wide ? 3.6 : 3)}`,
         pin: true,
         scrub: true,
         invalidateOnRefresh: true,

@@ -1,26 +1,17 @@
 ---
-// The prowl CLI, acted out: the commands are real, the results are narrated.
+// The prowl CLI, acted out by an agent. The commands are real; the transcript is illustrative.
+const task = "Fix the flaky retry test. Get a second opinion before you commit.";
 const script = [
+  { say: "Let me see what else is open in this worktree.", cmd: "prowl list", out: "p4 Claude Code · working    p6 zsh · idle", act: "list" },
+  { say: "I’ll run the suite in p6 and keep only its output.", cmd: 'prowl send p6 "npm test" --capture', out: "128 passing (4s)", act: "send" },
   {
-    cmd: "prowl list",
-    out: "↳ p4 Claude Code · working    p6 zsh · idle",
-    act: "list",
-  },
-  {
-    cmd: 'prowl send p6 "npm test" --capture',
-    out: "↳ only that command’s output comes back: 128 passing",
-    act: "send",
-  },
-  {
+    say: "Tests pass. Asking a reviewer to read the diff.",
     cmd: 'echo "Review this branch" | prowl create pane "$PROWL_PANE_ID" --direction right --profile Reviewer --prompt -',
-    out: "↳ p7 opens on the right: a Reviewer, launched from its profile",
+    out: "p7 opened on the right: Reviewer",
     act: "create",
   },
-  {
-    cmd: "prowl agents wait --dispatch <dispatch-id>",
-    out: "↳ p7 delivered its review. Verdict: clean",
-    act: "wait",
-  },
+  { say: "", cmd: "prowl agents wait --dispatch <dispatch-id>", out: "p7 delivered its review · verdict: clean", act: "wait" },
+  { say: "The review is clean. Committing the fix.", cmd: "", out: "", act: "done" },
 ];
 ---
 
@@ -28,8 +19,9 @@ const script = [
   <div class="text">
     <h2 id="leash-title">Your agents can prowl, too.</h2>
     <p>
-      Prowl ships a <code>prowl</code> command that talks to the running app. Your agent can read another pane,
-      run a command and get back only its output, or open a reviewer beside itself and wait for the verdict.
+      The <code>prowl</code> command talks to the running app, and it is made for agents. Watch Claude Code in
+      pane p4: it runs the tests in another pane, opens a reviewer beside itself and waits for the verdict. You
+      only asked for the fix.
     </p>
     <p>
       <code>prowl skills install</code> links the bundled skills into Claude Code, Codex and the others, so they
@@ -38,9 +30,17 @@ const script = [
   </div>
 
   <div class="rig">
-    <div class="term" role="img" aria-label="A terminal running four prowl commands: list panes, send npm test to pane p6, create a Reviewer pane, and wait for its verdict.">
-      <div class="term-bar"><i></i><i></i><i></i><span>p4 · Claude Code</span></div>
-      <pre class="term-body" data-term aria-hidden="true"></pre>
+    <div
+      class="session"
+      role="img"
+      aria-label="Claude Code in pane p4 uses the prowl command on its own: it lists the panes, runs npm test in pane p6, opens a Reviewer agent in a new pane p7, and waits for its verdict."
+    >
+      <div class="session-bar">
+        <i></i><i></i><i></i>
+        <span class="who"><b>Claude Code</b> · p4</span>
+        <span class="badge" data-badge>Working</span>
+      </div>
+      <div class="session-body" data-session aria-hidden="true"></div>
       <button type="button" class="replay" data-replay>Replay</button>
     </div>
 
@@ -48,18 +48,18 @@ const script = [
       <div class="pane" data-pane="p4">
         <header><i data-state="working"></i>Claude Code <em>p4</em></header>
         <div class="pane-body">
-          <span class="ln">Implementing retry backoff…</span>
-          <span class="ln dim">Calling prowl to check the tests</span>
+          <span class="ln dim">› Fix the flaky retry test…</span>
+          <span class="ln" data-p4>thinking</span>
         </div>
       </div>
       <div class="pane" data-pane="p6">
-        <header><i data-state="idle"></i>zsh <em>p6</em></header>
+        <header><i data-state="idle"></i>zsh <span class="from" data-from>from p4</span><em>p6</em></header>
         <div class="pane-body" data-p6>
           <span class="ln dim">~/kingfisher (feat/retry)</span>
         </div>
       </div>
       <div class="pane" data-pane="p7">
-        <header><i data-state="working"></i>Reviewer <em>p7</em></header>
+        <header><i data-state="working"></i>Reviewer <span class="from">by p4</span><em>p7</em></header>
         <div class="pane-body" data-p7>
           <span class="ln">Reading the diff…</span>
         </div>
@@ -68,119 +68,179 @@ const script = [
   </div>
 </section>
 
-<script define:vars={{ script }}>
-  window.__prowlLeash = script;
+<script define:vars={{ script, task }}>
+  window.__prowlLeash = { script, task };
 </script>
 
 <script>
-  type Step = { cmd: string; out: string; act: string };
+  type Step = { say: string; cmd: string; out: string; act: string };
+  const data = (window as unknown as { __prowlLeash?: { script: Step[]; task: string } }).__prowlLeash;
   const root = document.querySelector<HTMLElement>("[data-leash]");
-  const steps: Step[] = (window as unknown as { __prowlLeash: Step[] }).__prowlLeash ?? [];
-  if (root && steps.length) {
-    const term = root.querySelector<HTMLElement>("[data-term]")!;
+  if (root && data) {
+    const { script: steps, task } = data;
+    const session = root.querySelector<HTMLElement>("[data-session]")!;
+    const badge = root.querySelector<HTMLElement>("[data-badge]")!;
     const panes = root.querySelector<HTMLElement>("[data-panes]")!;
     const p6 = root.querySelector<HTMLElement>("[data-p6]")!;
     const p7 = root.querySelector<HTMLElement>("[data-p7]")!;
+    const p4 = root.querySelector<HTMLElement>("[data-p4]")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
     let run = 0;
 
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const line = (cls: string) => {
-      const el = document.createElement("span");
-      el.className = cls;
-      term.appendChild(el);
-      return el;
+    const el = (tag: string, cls: string, text = "") => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      node.textContent = text;
+      return node;
     };
     const setState = (pane: string, state: string) =>
       panes.querySelector(`[data-pane="${pane}"] header i`)?.setAttribute("data-state", state);
-    const pulse = (pane: string) => {
-      const el = panes.querySelector<HTMLElement>(`[data-pane="${pane}"]`);
-      el?.classList.remove("ping");
-      void el?.offsetWidth;
-      el?.classList.add("ping");
+    const focus = (pane: string) => {
+      panes.dataset.beam = pane;
+      const node = panes.querySelector<HTMLElement>(`[data-pane="${pane}"]`);
+      node?.classList.remove("ping");
+      void node?.offsetWidth;
+      node?.classList.add("ping");
     };
 
     function reset() {
-      term.textContent = "";
+      session.textContent = "";
       p6.innerHTML = '<span class="ln dim">~/kingfisher (feat/retry)</span>';
       p7.innerHTML = '<span class="ln">Reading the diff…</span>';
-      panes.classList.remove("split");
+      panes.classList.remove("split", "sent");
+      panes.dataset.beam = "";
+      setState("p4", "working");
+      p4.textContent = "thinking";
       setState("p6", "idle");
       setState("p7", "working");
-      panes.dataset.beam = "";
+      badge.textContent = "Working";
+      badge.dataset.state = "working";
+      const ask = el("div", "ask");
+      ask.append(el("b", "", "›"), document.createTextNode(` ${task}`));
+      session.appendChild(ask);
+    }
+
+    // The agent streams its words, a few at a time, like a model does.
+    async function stream(text: string, id: number) {
+      const line = el("p", "say");
+      line.append(el("i", "mark"));
+      const span = el("span", "");
+      line.appendChild(span);
+      session.appendChild(line);
+      for (const word of text.split(" ")) {
+        if (id !== run) return;
+        span.textContent += (span.textContent ? " " : "") + word;
+        await sleep(55);
+      }
+    }
+
+    async function tool(step: Step, id: number) {
+      const call = el("div", "call");
+      const head = el("div", "call-head");
+      head.append(el("i", "mark tool"), el("b", "", "Bash"), el("span", "arg", `(${step.cmd})`));
+      call.appendChild(head);
+      const result = el("div", "call-out");
+      const spinner = el("span", "spin", SPIN[0]);
+      result.append(el("span", "elbow", "⎿"), spinner, document.createTextNode(" Running…"));
+      call.appendChild(result);
+      session.appendChild(call);
+      p4.textContent = `→ ${step.cmd.replace(/^echo .*\| /, "").split(" ").slice(0, 3).join(" ")}`;
+      let i = 0;
+      const timer = setInterval(() => (spinner.textContent = SPIN[++i % SPIN.length]), 80);
+      await act(step.act, id);
+      clearInterval(timer);
+      if (id !== run) return;
+      result.textContent = "";
+      result.append(el("span", "elbow", "⎿"), document.createTextNode(` ${step.out}`));
+      result.classList.add("ok");
     }
 
     async function act(name: string, id: number) {
       if (name === "list") {
-        pulse("p4");
-        await sleep(160);
-        pulse("p6");
+        focus("p4");
+        await sleep(350);
+        focus("p6");
+        await sleep(450);
       } else if (name === "send") {
-        panes.dataset.beam = "p6";
+        focus("p6");
+        panes.classList.add("sent");
         setState("p6", "working");
         p6.innerHTML = '<span class="ln"><b>$</b> npm test</span>';
-        await sleep(700);
+        await sleep(900);
         if (id !== run) return;
         p6.insertAdjacentHTML("beforeend", '<span class="ln dim">  ✓ cache expiry (41 ms)</span><span class="ln dim">  ✓ retry backoff (12 ms)</span><span class="ln ok">  128 passing (4s)</span>');
         setState("p6", "idle");
+        await sleep(300);
       } else if (name === "create") {
-        panes.dataset.beam = "p7";
+        focus("p7");
         panes.classList.add("split");
-      } else if (name === "wait") {
-        panes.dataset.beam = "p7";
         await sleep(900);
+      } else if (name === "wait") {
+        focus("p7");
+        badge.textContent = "Waiting on p7";
+        await sleep(1400);
         if (id !== run) return;
-        p7.insertAdjacentHTML("beforeend", '<span class="ln dim">2 nits fixed by author</span><span class="ln ok">Verdict: clean</span>');
+        p7.insertAdjacentHTML("beforeend", '<span class="ln dim">2 nits, fixed by the author</span><span class="ln ok">Verdict: clean</span>');
         setState("p7", "done");
+        badge.textContent = "Working";
       }
     }
 
     async function play() {
       const id = ++run;
       reset();
+      await sleep(600);
       for (const step of steps) {
-        const prompt = line("cmd");
-        prompt.innerHTML = '<b>$</b> ';
-        const text = document.createElement("span");
-        prompt.appendChild(text);
-        const caret = document.createElement("i");
-        caret.className = "caret";
-        prompt.appendChild(caret);
-        for (const ch of step.cmd) {
-          if (id !== run) return;
-          text.textContent += ch;
-          await sleep(step.cmd.length > 60 ? 12 : 34);
+        if (id !== run) return;
+        if (step.say) await stream(step.say, id);
+        if (id !== run) return;
+        if (step.cmd) {
+          await sleep(250);
+          await tool(step, id);
         }
-        await sleep(260);
-        caret.remove();
-        if (id !== run) return;
-        await act(step.act, id);
-        if (id !== run) return;
-        line("out").textContent = step.out;
-        term.appendChild(document.createTextNode("\n"));
-        await sleep(1100);
+        session.scrollTop = session.scrollHeight;
+        await sleep(700);
       }
+      if (id !== run) return;
       panes.dataset.beam = "";
+      setState("p4", "done");
+      p4.textContent = "git commit";
+      badge.textContent = "Done";
+      badge.dataset.state = "done";
     }
 
     function showAll() {
       run++;
       reset();
       for (const step of steps) {
-        line("cmd").innerHTML = `<b>$</b> ${step.cmd.replace(/</g, "&lt;")}`;
-        line("out").textContent = step.out;
-        term.appendChild(document.createTextNode("\n"));
+        if (step.say) session.appendChild(el("p", "say", step.say));
+        if (step.cmd) {
+          const call = el("div", "call");
+          const head = el("div", "call-head");
+          head.append(el("i", "mark tool"), el("b", "", "Bash"), el("span", "arg", `(${step.cmd})`));
+          const result = el("div", "call-out ok");
+          result.append(el("span", "elbow", "⎿"), document.createTextNode(` ${step.out}`));
+          call.append(head, result);
+          session.appendChild(call);
+        }
       }
-      panes.classList.add("split");
+      panes.classList.add("split", "sent");
       p6.innerHTML = '<span class="ln"><b>$</b> npm test</span><span class="ln ok">  128 passing (4s)</span>';
       p7.insertAdjacentHTML("beforeend", '<span class="ln ok">Verdict: clean</span>');
+      setState("p4", "done");
+      p4.textContent = "git commit";
       setState("p7", "done");
+      badge.textContent = "Done";
+      badge.dataset.state = "done";
     }
 
     root.querySelector("[data-replay]")?.addEventListener("click", () => (reduced ? showAll() : play()));
     if (reduced) {
       showAll();
     } else {
+      reset();
       let started = false;
       new IntersectionObserver(([entry]) => {
         if (entry.isIntersecting && !started) {
@@ -222,11 +282,11 @@ const script = [
 
   .rig {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     gap: 1rem;
     align-items: stretch;
   }
-  .term,
+  .session,
   .panes {
     position: relative;
     border-radius: 14px;
@@ -236,32 +296,48 @@ const script = [
       0 0 0 1px var(--hair);
     overflow: hidden;
   }
-  .term-bar {
+  .session-bar {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    height: 2.2rem;
+    height: 2.3rem;
     padding: 0 0.85rem;
     border-bottom: 1px solid var(--hair);
-    font: 600 0.72rem/1 var(--font-sans);
+    font: 500 0.74rem/1 var(--font-sans);
     color: var(--fg-3);
   }
-  .term-bar i {
+  .session-bar i {
     width: 0.62rem;
     height: 0.62rem;
     border-radius: 50%;
     background: var(--night-3);
   }
-  .term-bar span {
+  .who {
     margin-left: 0.6rem;
   }
-  .term-body {
-    min-height: 21rem;
-    padding: 1rem 1.1rem 3rem;
-    font: 450 0.8rem/1.65 var(--font-mono);
+  .who b {
     color: var(--fg);
-    white-space: pre-wrap;
-    word-break: break-word;
+    font-weight: 650;
+  }
+  .badge {
+    margin-left: auto;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(255, 180, 74, 0.14);
+    color: var(--working);
+    font-weight: 650;
+    font-size: 0.7rem;
+  }
+  .badge[data-state="done"] {
+    background: rgba(115, 183, 255, 0.14);
+    color: var(--done);
+  }
+  .session-body {
+    height: 24rem;
+    overflow: hidden;
+    padding: 1rem 1.1rem 3.2rem;
+    font: 450 0.79rem/1.6 var(--font-mono);
+    color: var(--fg);
   }
   .replay {
     position: absolute;
@@ -333,6 +409,20 @@ const script = [
   .pane header i[data-state="done"] {
     background: var(--done);
   }
+  .from {
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    background: rgba(126, 242, 207, 0.14);
+    color: var(--shine);
+    font: 600 0.64rem/1 var(--font-sans);
+  }
+  .pane[data-pane="p6"] .from {
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .panes.sent .pane[data-pane="p6"] .from {
+    opacity: 1;
+  }
   .pane-body {
     display: grid;
     padding: 0 0.7rem 0.7rem;
@@ -340,6 +430,10 @@ const script = [
     color: var(--fg);
     white-space: nowrap;
   }
+  .pane[data-pane="p4"] [data-p4] {
+    color: var(--shine);
+  }
+  .panes[data-beam="p4"] .pane[data-pane="p4"],
   .panes[data-beam="p6"] .pane[data-pane="p6"],
   .panes[data-beam="p7"] .pane[data-pane="p7"] {
     box-shadow: inset 0 0 0 1px rgba(126, 242, 207, 0.55), inset 0 0 40px -10px rgba(126, 242, 207, 0.35);
@@ -365,44 +459,89 @@ const script = [
     .panes {
       min-height: 13rem;
     }
-    .term-body {
-      min-height: 17rem;
+    .session-body {
+      height: 22rem;
       font-size: 0.72rem;
     }
   }
 </style>
 
 <style is:global>
-  [data-term] .cmd b,
+  [data-session] .ask {
+    position: sticky;
+    top: -1rem;
+    z-index: 1;
+    margin: -1rem -1.1rem 0.9rem;
+    padding: 0.8rem 1.1rem 0.6rem;
+    border-bottom: 1px solid var(--hair);
+    background: #0a1517;
+    padding: 0.55rem 0.75rem;
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+  }
+  [data-session] .ask b {
+    color: var(--fg-3);
+    font-weight: 500;
+  }
+  [data-session] .say {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0.55rem 0 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    color: var(--fg);
+  }
+  [data-session] .mark {
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-top: 0.45rem;
+    border-radius: 50%;
+    background: var(--fg-2);
+  }
+  [data-session] .mark.tool {
+    margin-top: 0.42rem;
+    background: var(--shine);
+  }
+  [data-session] .call {
+    margin: 0.35rem 0 0.2rem;
+  }
+  [data-session] .call-head {
+    display: flex;
+    gap: 0.6rem;
+  }
+  [data-session] .call-head b {
+    flex: none;
+    font-weight: 650;
+  }
+  [data-session] .call-head .arg {
+    margin-left: -0.6rem;
+    color: var(--fg-2);
+    word-break: break-word;
+  }
+  [data-session] .call-out {
+    padding-left: 1.05rem;
+    color: var(--fg-3);
+  }
+  [data-session] .call-out.ok {
+    color: var(--fg-2);
+  }
+  [data-session] .elbow {
+    margin-right: 0.3rem;
+    color: var(--fg-3);
+  }
+  [data-session] .spin {
+    color: var(--working);
+  }
   [data-panes] .ln b {
     color: var(--shine);
     font-weight: 500;
-  }
-  [data-term] .cmd {
-    display: block;
-  }
-  [data-term] .out {
-    display: block;
-    color: var(--fg-3);
   }
   [data-panes] .ln.dim {
     color: var(--fg-3);
   }
   [data-panes] .ln.ok {
     color: var(--shine);
-  }
-  [data-term] .caret {
-    display: inline-block;
-    width: 0.55em;
-    height: 1.1em;
-    margin-left: 1px;
-    vertical-align: -0.2em;
-    background: var(--shine);
-    animation: caret 1s steps(1) infinite;
-  }
-  @keyframes caret {
-    50% {
-      opacity: 0;
-    }
   }
 </style>
