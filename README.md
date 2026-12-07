@@ -67,4 +67,4 @@ npm run preview    # serve ./dist
 npm test           # unit tests; run the build first
 ```
 
-Node 22.12 or newer.
+Node 24 (`.node-version`; Astro needs 22.23.4 or newer).
