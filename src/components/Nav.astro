@@ -206,6 +206,8 @@ const { active = "none", island = false } = Astro.props;
       display: none;
     }
     .island-wrap {
+      /* Auto placement makes the whole bar, not one grid track, the containing block. */
+      grid-column: auto;
       position: absolute;
       left: 0;
       right: 0;

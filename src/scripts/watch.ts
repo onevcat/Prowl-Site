@@ -305,6 +305,7 @@ export function startWatch() {
   let mouseX = -1;
   let mouseY = -1;
   let lastMouse = 0;
+  let parallaxDirty = false;
   const gaze = { x: 0, y: 0, vx: 0, vy: 0 };
   let pupilTarget = 0.3;
   let wander = { x: 0, y: 0, next: 0 };
@@ -396,8 +397,9 @@ export function startWatch() {
     scheduleBlink(now);
     eye.blink = blinkAmount(now);
 
-    // Parallax: near lanterns drift more with the pointer.
-    if (mouseX >= 0 && !narrow) {
+    // Parallax: near lanterns drift more with the pointer. Only after the pointer moved.
+    if (parallaxDirty && mouseX >= 0 && !narrow) {
+      parallaxDirty = false;
       const mx = (mouseX / vw - 0.5) * 2;
       const my = (mouseY / vh - 0.5) * 2;
       for (const l of lanterns) {
@@ -437,6 +439,7 @@ export function startWatch() {
     eye.mouseX = mouseX;
     eye.mouseY = mouseY;
     lastMouse = performance.now();
+    parallaxDirty = true;
   });
   stage.addEventListener("pointerleave", () => {
     eye.mouseX = -9999;

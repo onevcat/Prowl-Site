@@ -236,8 +236,10 @@ export class EyesRenderer {
     return shader;
   }
 
-  resize(width: number, height: number, maxRatio = 1.6) {
-    this.dpr = Math.min(window.devicePixelRatio || 1, maxRatio);
+  resize(width: number, height: number, maxRatio = 1.6, maxPixels = 2_800_000) {
+    // Cap the pixel count too: a 5K display at full ratio would shade 14 M pixels a frame.
+    const budget = Math.sqrt(maxPixels / Math.max(1, width * height));
+    this.dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, maxRatio, budget));
     this.width = width;
     this.height = height;
     this.canvas.width = Math.round(width * this.dpr);
