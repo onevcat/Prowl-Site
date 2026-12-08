@@ -284,11 +284,13 @@ const screens = [
   .phone {
     grid-column: 2;
     grid-row: 1 / 3;
+    /* Corners and bezel follow the width, as on a real phone. */
+    --w: clamp(15rem, 21vw, 19rem);
     position: relative;
-    width: clamp(15rem, 21vw, 19rem);
+    width: var(--w);
     aspect-ratio: 660 / 1434;
-    padding: 0.55rem;
-    border-radius: 3rem;
+    padding: calc(var(--w) * 0.03);
+    border-radius: calc(var(--w) * 0.15);
     background: linear-gradient(145deg, #2a3436, #0b1112 40%, #1c2527);
     box-shadow:
       0 50px 90px -30px rgba(0, 0, 0, 0.95),
@@ -300,7 +302,7 @@ const screens = [
     position: relative;
     width: 100%;
     height: 100%;
-    border-radius: 2.5rem;
+    border-radius: calc(var(--w) * 0.12);
     overflow: hidden;
     background: #000;
   }
@@ -324,7 +326,7 @@ const screens = [
   .buzz {
     position: absolute;
     inset: -1.2rem;
-    border-radius: 3.6rem;
+    border-radius: calc(var(--w) * 0.15 + 1.2rem);
     box-shadow: 0 0 0 2px rgba(255, 106, 92, 0.6);
     opacity: 0;
     pointer-events: none;
@@ -467,7 +469,7 @@ const screens = [
       grid-column: 2;
       grid-row: 1 / 3;
       align-self: center;
-      width: clamp(9rem, 38vw, 14rem);
+      --w: clamp(9rem, 38vw, 14rem);
     }
     .log {
       grid-column: 1;
