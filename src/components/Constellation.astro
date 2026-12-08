@@ -220,7 +220,9 @@ const pct = (x: number, y: number) => ({
 <script>
   import { gsap } from "gsap";
   import { ScrollTrigger } from "gsap/ScrollTrigger";
+  import { stylesReady } from "../scripts/viewport";
   gsap.registerPlugin(ScrollTrigger);
+  await stylesReady();
 
   const DWELL = 10_000;
   const root = document.querySelector<HTMLElement>("[data-nine]");

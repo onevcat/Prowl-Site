@@ -86,7 +86,9 @@ const screens = [
 <script>
   import { gsap } from "gsap";
   import { ScrollTrigger } from "gsap/ScrollTrigger";
+  import { stableViewportHeight, stylesReady } from "../scripts/viewport";
   gsap.registerPlugin(ScrollTrigger);
+  await stylesReady();
 
   const root = document.querySelector<HTMLElement>("[data-shift]");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -144,7 +146,7 @@ const screens = [
       ScrollTrigger.create({
         trigger: target,
         start: "top top",
-        end: () => `+=${window.innerHeight * (ctx.conditions?.wide ? 3.6 : 3)}`,
+        end: () => `+=${stableViewportHeight() * (ctx.conditions?.wide ? 3.6 : 3)}`,
         pin: true,
         scrub: true,
         invalidateOnRefresh: true,
