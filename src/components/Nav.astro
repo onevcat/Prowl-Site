@@ -38,10 +38,10 @@ const states = ["blocked", "done", "working", "idle"] as const;
   }
 
   <nav class="links" aria-label="Main">
-    <a href={`${homePath(lang)}#nine-lives`} class="link hide-sm">{t.features}</a>
+    <a href={`${homePath(lang)}#nine-lives`} class="link hide-sm drop-1">{t.features}</a>
     <a href="/manual/" class:list={["link", { active: active === "manual" }]}>{t.manual}</a>
-    <a href="/releases" class:list={["link hide-sm", { active: active === "releases" }]}>{t.releases}</a>
-    <a href={LINKS.github} class="link hide-sm" rel="noopener">GitHub</a>
+    <a href="/releases" class:list={["link hide-sm drop-2", { active: active === "releases" }]}>{t.releases}</a>
+    <a href={LINKS.github} class="link hide-sm drop-1" rel="noopener">GitHub</a>
     <a href={homePath(other)} class="link lang-link" hreflang={htmlLang(other)} lang={htmlLang(other)} aria-label={t.otherLabel}>
       {t.other}
     </a>
@@ -110,6 +110,8 @@ const states = ["blocked", "done", "working", "idle"] as const;
     text-decoration: none;
     font-size: 0.9rem;
     font-weight: 500;
+    /* CJK labels may break between any two characters when the bar is narrow. */
+    white-space: nowrap;
     transition: color 0.2s, background-color 0.2s;
   }
   .link:hover,
@@ -130,6 +132,7 @@ const states = ["blocked", "done", "working", "idle"] as const;
     font-size: 0.85rem;
     font-weight: 650;
     text-decoration: none;
+    white-space: nowrap;
     transition: background-color 0.2s;
   }
   .get:hover {
@@ -200,6 +203,17 @@ const states = ["blocked", "done", "working", "idle"] as const;
     pointer-events: none;
   }
 
+  /* The island takes the middle of the bar on the home page: drop links before they push it off center. */
+  @media (max-width: 1200px) {
+    .menubar:has(.island-wrap) .drop-1 {
+      display: none;
+    }
+  }
+  @media (max-width: 880px) {
+    .menubar:has(.island-wrap) .drop-2 {
+      display: none;
+    }
+  }
   @media (max-width: 760px) {
     .hide-sm {
       display: none;
