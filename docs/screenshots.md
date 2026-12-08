@@ -30,6 +30,11 @@ that README.
   English); the Blocked state is `codex -a on-request -s read-only` asking to run `go test`. The SSH
   shot starts from `remoteAgentDetection: "undecided"`, so the consent panel appears first.
 
+- Mirror shots (`mirror-*.webp`, used by the night shift): the Prowl Mirror App Store screenshots,
+  downloaded with `asc screenshots download`. In `mirror-new-session.webp` the blurred list that
+  showed through the sheet under the "Uses the Host Profile's…" line is painted over with the
+  sheet's flat colour (31, 31, 31); the line itself is kept.
+
 ## Inventory
 
 | File | Shows | Used on |
