@@ -62,8 +62,10 @@ const t = all.finale;
 <script>
   import { gsap } from "gsap";
   import { ScrollTrigger } from "gsap/ScrollTrigger";
+  import { stylesReady } from "../scripts/viewport";
   import { EyesRenderer, type EyeState } from "../scripts/eyes-gl";
   gsap.registerPlugin(ScrollTrigger);
+  await stylesReady();
 
   const root = document.querySelector<HTMLElement>("[data-finale]");
   const canvas = root?.querySelector<HTMLCanvasElement>("[data-finale-night]");
@@ -93,7 +95,10 @@ const t = all.finale;
       renderer.resize(w, h);
     };
     layout();
-    window.addEventListener("resize", layout);
+    new ResizeObserver(() => {
+      const r = canvas.getBoundingClientRect();
+      if (r.width !== w || r.height !== h) layout();
+    }).observe(canvas);
 
     root.addEventListener("pointermove", (e) => {
       const r = canvas.getBoundingClientRect();

@@ -64,3 +64,5 @@
 - Every animated scene needs a still version under `prefers-reduced-motion`.
 - Home page copy lives in `src/i18n/home.ts` for both English and Simplified Chinese. Change both languages together; Chinese follows the app glossary (`docs-ai/070-app-localization/glossary.md` in the Prowl repository).
 - Demo content (agents, prompts, the night shift) is illustrative; product claims must match the Prowl repository.
+- Scripts that measure layout or build ScrollTriggers wait for `stylesReady()` (`src/scripts/viewport.ts`) first: Safari can run cached scripts before an uncached stylesheet applies. Pin lengths use `stableViewportHeight()`, not `innerHeight`, and canvases follow their own size with `ResizeObserver`, not the window `resize` event, so the mobile toolbar does not move the page.
+- Test phone changes in Mobile Safari (an iOS simulator), not only in a narrow desktop window.

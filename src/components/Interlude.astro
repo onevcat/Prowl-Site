@@ -71,7 +71,9 @@ const states = ["working", "done", "idle", "working", "blocked", "working", "idl
 <script>
   import { gsap } from "gsap";
   import { ScrollTrigger } from "gsap/ScrollTrigger";
+  import { stylesReady } from "../scripts/viewport";
   gsap.registerPlugin(ScrollTrigger);
+  await stylesReady();
 
   const words = document.querySelectorAll<HTMLElement>("[data-words] .w");
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && words.length) {

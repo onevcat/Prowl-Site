@@ -1,6 +1,7 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { EyesRenderer, type EyeState } from "./eyes-gl";
+import { stableViewportHeight } from "./viewport";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -86,6 +87,7 @@ export function startWatch() {
   const stage = root.querySelector<HTMLElement>("[data-stage]")!;
   const canvas = root.querySelector<HTMLCanvasElement>("[data-night]")!;
   const list = root.querySelector<HTMLUListElement>("[data-lanterns]")!;
+  const pitch = root.querySelector<HTMLElement>("[data-pitch]")!;
   const islandCounts = document.querySelectorAll<HTMLElement>("[data-count]");
   const drops = document.querySelector<HTMLElement>("[data-island-drops]");
 
@@ -114,10 +116,33 @@ export function startWatch() {
     narrow = vw < 760;
     eye.size = narrow ? clamp(vw * 0.105, 32, 62) : clamp(Math.min(vw * 0.07, vh * 0.105), 54, 124);
     eye.centerX = vw / 2;
-    eye.centerY = narrow ? Math.max(vh * 0.2, 128) : clamp(vh * 0.235, 150, 260);
+    eye.centerY = narrow ? Math.max(vh * 0.185, 124) : clamp(vh * 0.235, 150, 260);
     root!.style.setProperty("--eye-y", `${eye.centerY}px`);
     root!.style.setProperty("--eye-size", `${eye.size}px`);
     renderer?.resize(vw, vh);
+    fitPhone();
+  }
+
+  // On a phone the pitch fills most of the screen. The low lanterns go in the room
+  // left under it, the hint only when that room holds both, and the low lanterns
+  // stay in the dark when it holds neither.
+  const HINT_ROOM = 52;
+  const LANTERN_ROOM = 40;
+  let floorY: number | null = null;
+  let cramped = false;
+  function fitPhone() {
+    floorY = null;
+    cramped = false;
+    let tight = false;
+    if (narrow && root!.classList.contains("is-cinematic")) {
+      const bottom = pitch.offsetTop + pitch.offsetHeight;
+      const room = vh - bottom;
+      tight = room < HINT_ROOM + LANTERN_ROOM;
+      cramped = room < LANTERN_ROOM;
+      const free = tight ? room : room - HINT_ROOM;
+      if (!cramped) floorY = ((bottom + free / 2) / vh) * 100;
+    }
+    root!.classList.toggle("is-tight", tight);
     placeLanterns();
   }
 
@@ -159,7 +184,9 @@ export function startWatch() {
   function placeLanterns() {
     for (const l of lanterns) {
       l.el.style.setProperty("--x", `${l.x}%`);
-      l.el.style.setProperty("--y", `${l.y}%`);
+      const low = narrow && l.y > 50;
+      l.el.hidden = low && cramped;
+      l.el.style.setProperty("--y", `${low && floorY !== null ? floorY + (l.y - 89.5) : l.y}%`);
       l.el.style.setProperty("--s", (0.55 + l.z * 0.5).toFixed(3));
       l.el.style.setProperty("--blur", `${((1 - l.z) * 2.6).toFixed(2)}px`);
       l.el.style.setProperty("--o", (0.45 + l.z * 0.55).toFixed(3));
@@ -306,6 +333,7 @@ export function startWatch() {
   let wander = { x: 0, y: 0, next: 0 };
 
   function lookAt(l: Lantern, seconds: number, pupil: number) {
+    if (l.el.hidden) return;
     attention = { lantern: l, until: performance.now() + seconds * 1000, pupil };
   }
 
@@ -444,19 +472,27 @@ export function startWatch() {
   if (!reduced) root.classList.add("is-cinematic");
   layout();
   buildLanterns();
+  // Follow the canvas, not the window: a toolbar that slides in or out changes the
+  // window height but not this 100svh stage. ScrollTrigger refreshes itself on width changes.
+  // The pitch is watched too: it grows when its web fonts arrive.
   let wasNarrow = narrow;
+  let sized = `${vw}x${vh}`;
   let resizeTimer = 0;
-  window.addEventListener("resize", () => {
+  const observer = new ResizeObserver(() => {
     clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
+      const rect = canvas.getBoundingClientRect();
+      if (`${rect.width}x${rect.height}` === sized) return fitPhone();
+      sized = `${rect.width}x${rect.height}`;
       layout();
       if (narrow !== wasNarrow) {
         wasNarrow = narrow;
         buildLanterns();
       }
-      ScrollTrigger.refresh();
     }, 120);
   });
+  observer.observe(canvas);
+  observer.observe(pitch);
 
   if (reduced) {
     // One still frame: open eyes looking at the visitor, no simulation.
@@ -468,6 +504,8 @@ export function startWatch() {
   new IntersectionObserver(([entry]) => setRunning(entry.isIntersecting), { threshold: 0 }).observe(stage);
   setRunning(true);
   buildDive(root, eye, () => renderer?.render((performance.now() - start) / 1000, eye));
+  // Web fonts (the CJK headings most of all) can change heights after the pins measured.
+  document.fonts?.ready.then(() => ScrollTrigger.refresh());
 }
 
 // ---- The dive -------------------------------------------------------------
@@ -489,7 +527,7 @@ function buildDive(root: HTMLElement, eye: EyeState, redraw: () => void) {
     scrollTrigger: {
       trigger: stage,
       start: "top top",
-      end: () => `+=${window.innerHeight * 4.2}`,
+      end: () => `+=${stableViewportHeight() * 4.2}`,
       pin: true,
       scrub: 0.6,
       anticipatePin: 1,
