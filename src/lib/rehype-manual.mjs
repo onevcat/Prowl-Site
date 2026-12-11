@@ -1,84 +1,53 @@
-// Rehype plugin for the Manual: rewrite relative `.md` links to site routes,
-// tag the metadata paragraphs (Keywords / Related) and the lead blockquote,
-// and wrap tables so wide reference tables scroll instead of overflowing.
-import fs from "node:fs";
+// Rehype plugin for the manual (src/content/manual). It keeps the Markdown plain,
+// so the same files read well as raw text for agents, and adds the site's
+// presentation on top:
+//
+// - `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]` blockquotes (GitHub alert syntax) become callouts;
+// - inline code that is a key chord, such as `⌘⇧Y` or `Esc`, becomes <kbd>;
+// - an image alone in a paragraph becomes a <figure>, captioned by its title;
+// - headings get a hover anchor, wide tables scroll, external links open a new tab.
 import path from "node:path";
 import { visit } from "unist-util-visit";
 
-const GITHUB_BLOB = "https://github.com/onevcat/Prowl/blob/main/";
-// These headings live in docs/README.md, rendered on the manual index.
-const DIRECTORY_ANCHORS = new Map([
-  ["docs/components", "component-manuals"],
-  ["docs/reference", "reference-exact-lookups"],
-]);
+const CALLOUTS = {
+  NOTE: "Note",
+  TIP: "Tip",
+  IMPORTANT: "Important",
+  WARNING: "Warning",
+  CAUTION: "Caution",
+};
 
-/** Absolute path of the synced manual root, injected by astro.config. */
+const NAMED_KEYS = new Set(["Esc", "↩", "⌫", "⇥", "Tab", "Space", "Return", "Delete", "↑", "↓", "←", "→"]);
+
+/** True for `⌘P`, `⌘⌥↩`, `⌃1`, `⌘+`, `Esc`, `↩`: a key chord, not code. */
+export function isKeyChord(text) {
+  const value = text.trim();
+  if (NAMED_KEYS.has(value)) return true;
+  return /^[⌘⌥⌃⇧]{1,4}(?:[A-Za-z0-9]|F\d{1,2}|[↩⌫⇥↑↓←→,.\-+=[\]/\\;'`]|Esc|Space|Tab|Return)$/.test(value);
+}
+
 export default function rehypeManual({ contentRoot }) {
   const root = path.resolve(contentRoot);
 
-  const routeFor = (absolute) => {
-    const rel = path.relative(root, absolute).split(path.sep).join("/");
-    if (rel.startsWith("..")) return null;
-    return "/manual/" + manualSlug(rel) + "/";
-  };
-
   return (tree, file) => {
     const filePath = file.path || file.history?.[0];
-    const inManual = filePath && !path.relative(root, filePath).startsWith("..");
-    if (!inManual) return;
-    const fileDir = path.dirname(filePath);
+    if (!filePath || path.relative(root, filePath).startsWith("..")) return;
 
     visit(tree, "element", (node, index, parent) => {
       if (node.tagName === "a" && typeof node.properties?.href === "string") {
-        const href = node.properties.href;
-        if (/^(https?:|mailto:|#)/.test(href)) {
-          if (/^https?:/.test(href)) {
-            node.properties.target = "_blank";
-            node.properties.rel = "noopener";
-          }
-          return;
-        }
-        const [target, hash] = href.split("#");
-        const absolute = path.resolve(fileDir, target || path.basename(filePath));
-        const relToRoot = path.relative(root, absolute).split(path.sep).join("/");
-        const outside = relToRoot.startsWith("..");
-        const isSyncedFile = !outside && relToRoot.endsWith(".md") && fs.existsSync(absolute);
-        const isSyncedDir = !outside && !relToRoot.endsWith(".md") && fs.existsSync(absolute);
-        if (isSyncedFile) {
-          node.properties.href = routeFor(absolute) + (hash ? "#" + hash : "");
-        } else if (isSyncedDir) {
-          // Unmapped directories return to the index without inventing an anchor.
-          const anchor = DIRECTORY_ANCHORS.get(relToRoot);
-          node.properties.href = "/manual/" + (anchor ? "#" + anchor : "");
-        } else {
-          // Anything else lives in the Prowl repository outside the synced
-          // tree (e.g. ../MirrorClient/README.md). The synced root mirrors the
-          // repository root, so the relative path maps onto GitHub directly.
-          const repoRel = relToRoot.replace(/^(\.\.\/)+/, "");
-          node.properties.href = GITHUB_BLOB + repoRel + (hash ? "#" + hash : "");
+        if (/^https?:/.test(node.properties.href)) {
           node.properties.target = "_blank";
           node.properties.rel = "noopener";
         }
         return;
       }
 
-      if (node.tagName === "p" && Array.isArray(node.children)) {
-        const first = node.children[0];
-        const label = first?.tagName === "strong" ? textOf(first).trim().toLowerCase() : "";
-        if (label === "keywords:") {
-          addClass(node, "doc-keywords");
-          // "**Keywords:** a, b, c" -> one chip per keyword.
-          const text = node.children.slice(1).map(textOf).join("");
-          node.children = [
-            first,
-            ...text
-              .split(",")
-              .map((k) => k.trim())
-              .filter(Boolean)
-              .map((k) => ({ type: "element", tagName: "span", properties: { className: ["chip"] }, children: [{ type: "text", value: k }] })),
-          ];
+      if (node.tagName === "code" && parent?.tagName !== "pre") {
+        const text = textOf(node);
+        if (isKeyChord(text)) {
+          node.tagName = "kbd";
+          node.properties = {};
         }
-        if (label === "related:") addClass(node, "doc-related");
         return;
       }
 
@@ -92,46 +61,66 @@ export default function rehypeManual({ contentRoot }) {
         return;
       }
 
-      if (node.tagName === "table" && parent && typeof index === "number") {
-        parent.children[index] = {
-          type: "element",
-          tagName: "div",
-          properties: { className: ["table-wrap"] },
-          children: [node],
-        };
+      if (!parent || typeof index !== "number") return;
+
+      if (node.tagName === "table") {
+        parent.children[index] = element("div", { className: ["table-wrap"] }, [node]);
+        return "skip";
+      }
+
+      if (node.tagName === "blockquote") {
+        const callout = calloutOf(node);
+        if (callout) parent.children[index] = callout;
         return;
       }
-    });
 
-    // The first blockquote right after the H1 is the document lead.
-    const body = tree.children.filter((n) => n.type === "element");
-    const h1 = body.findIndex((n) => n.tagName === "h1");
-    if (h1 >= 0) {
-      for (let i = h1 + 1; i < body.length; i += 1) {
-        if (body[i].tagName !== "blockquote") break;
-        addClass(body[i], "doc-lead");
+      if (node.tagName === "p") {
+        const meaningful = node.children.filter((c) => !(c.type === "text" && !c.value.trim()));
+        if (meaningful.length === 1 && meaningful[0].tagName === "img") {
+          const img = meaningful[0];
+          const caption = img.properties.title;
+          delete img.properties.title;
+          img.properties.loading = "lazy";
+          img.properties.decoding = "async";
+          const children = [img];
+          if (caption) children.push(element("figcaption", {}, [{ type: "text", value: String(caption) }]));
+          // Phone screenshots are tall: they get a narrower frame.
+          const phone = /\/images\/shots\/mirror-/.test(String(img.properties.src ?? ""));
+          const className = phone ? ["doc-figure", "doc-figure-phone"] : ["doc-figure"];
+          parent.children[index] = element("figure", { className }, children);
+          return "skip";
+        }
       }
-    }
+    });
   };
 }
 
-/** `docs/components/canvas.md` -> `components/canvas`; `docs/README.md` -> `` ; `skills/prowl-cli/SKILL.md` -> `skills/prowl-cli`. */
-export function manualSlug(relPath) {
-  let slug = relPath.replace(/\.md$/, "");
-  if (slug.startsWith("docs/")) slug = slug.slice("docs/".length);
-  if (slug.endsWith("/README")) slug = slug.slice(0, -"/README".length);
-  if (slug === "README") slug = "";
-  if (slug.endsWith("/SKILL")) slug = slug.slice(0, -"/SKILL".length);
-  return slug;
+/** `> [!TIP]\n> text` → <aside class="callout callout-tip">. Returns null for an ordinary quote. */
+function calloutOf(blockquote) {
+  const first = blockquote.children.find((c) => c.type === "element");
+  if (!first || first.tagName !== "p") return null;
+  const lead = first.children[0];
+  if (!lead || lead.type !== "text") return null;
+  const match = lead.value.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/);
+  if (!match) return null;
+  const kind = match[1];
+  lead.value = lead.value.slice(match[0].length);
+  // Drop the line break that follows the marker.
+  if (!lead.value && first.children[1]?.tagName === "br") first.children.splice(1, 1);
+  if (!lead.value) first.children.shift();
+  while (first.children[0]?.type === "text" && !first.children[0].value.trim()) first.children.shift();
+  const body = blockquote.children.filter((c) => !(c === first && c.children.length === 0));
+  return element("aside", { className: ["callout", `callout-${kind.toLowerCase()}`] }, [
+    element("p", { className: ["callout-label"] }, [{ type: "text", value: CALLOUTS[kind] }]),
+    ...body,
+  ]);
+}
+
+function element(tagName, properties, children) {
+  return { type: "element", tagName, properties, children };
 }
 
 function textOf(node) {
   if (node.type === "text") return node.value;
   return (node.children || []).map(textOf).join("");
-}
-
-function addClass(node, name) {
-  node.properties = node.properties || {};
-  const current = node.properties.className;
-  node.properties.className = Array.isArray(current) ? [...current, name] : current ? [current, name] : [name];
 }

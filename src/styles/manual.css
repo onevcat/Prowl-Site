@@ -1,0 +1,300 @@
+/* Rendered Markdown of the manual (src/content/manual). Imported by ManualLayout. */
+
+.doc-body {
+  font-size: 1.02rem;
+  line-height: 1.75;
+  color: var(--fg-2);
+}
+
+.doc-body > :first-child {
+  margin-top: 0;
+}
+
+.doc-body h2,
+.doc-body h3,
+.doc-body h4 {
+  position: relative;
+  color: var(--fg);
+  text-wrap: balance;
+  scroll-margin-top: calc(var(--nav-height) + 1.5rem);
+}
+
+.doc-body h2 {
+  margin: 3.25rem 0 1rem;
+  font: 400 1.75rem/1.2 var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.doc-body h3 {
+  margin: 2.25rem 0 0.7rem;
+  font: 600 1.12rem/1.35 var(--font-sans);
+}
+
+.doc-body h4 {
+  margin: 1.75rem 0 0.5rem;
+  font: 600 0.98rem/1.4 var(--font-sans);
+}
+
+.doc-body .heading-anchor {
+  position: absolute;
+  left: -1.3em;
+  width: 1.1em;
+  text-align: center;
+  color: var(--fg-3);
+  font: 400 0.9em/inherit var(--font-sans);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.doc-body h2 .heading-anchor {
+  top: 0.15em;
+}
+
+.doc-body :is(h2, h3, h4):hover .heading-anchor,
+.doc-body .heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.doc-body p {
+  margin: 0 0 1.1rem;
+}
+
+.doc-body a {
+  color: var(--shine);
+  text-decoration: underline;
+  text-decoration-color: rgba(126, 242, 207, 0.35);
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 0.15s;
+}
+
+.doc-body a:hover {
+  text-decoration-color: var(--shine);
+}
+
+.doc-body strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.doc-body ul,
+.doc-body ol {
+  margin: 0 0 1.15rem;
+  padding-left: 1.35rem;
+}
+
+.doc-body li {
+  margin-bottom: 0.4rem;
+  padding-left: 0.15rem;
+}
+
+.doc-body li::marker {
+  color: var(--fg-3);
+}
+
+.doc-body li > ul,
+.doc-body li > ol {
+  margin: 0.4rem 0 0;
+}
+
+.doc-body hr {
+  border: 0;
+  border-top: 1px solid var(--hair);
+  margin: 2.5rem 0;
+}
+
+/* Inline code, and key chords as keycaps. */
+.doc-body code {
+  font-size: 0.86em;
+  padding: 0.12em 0.38em;
+  border-radius: 5px;
+  background: var(--night-2);
+  border: 1px solid var(--hair);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.doc-body kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.42em;
+  font: 500 0.84em/1.5 var(--font-sans);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--fg);
+  background: linear-gradient(var(--night-3), var(--night-2));
+  border: 1px solid var(--hair-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  letter-spacing: 0.04em;
+}
+
+.doc-body pre {
+  margin: 0 0 1.35rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--night-0) !important;
+  font-size: 0.83rem;
+  line-height: 1.65;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--night-3) transparent;
+}
+
+.doc-body pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  color: inherit;
+  overflow-wrap: normal;
+}
+
+/* Tables: reference data, scrolls sideways on narrow screens. */
+.doc-body .table-wrap {
+  margin: 0 0 1.5rem;
+  overflow-x: auto;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+
+.doc-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.doc-body th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--fg);
+  background: var(--night-2);
+  white-space: nowrap;
+}
+
+.doc-body th,
+.doc-body td {
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+}
+
+.doc-body tr:last-child td {
+  border-bottom: 0;
+}
+
+.doc-body td:first-child {
+  color: var(--fg);
+}
+
+.doc-body td code,
+.doc-body td kbd {
+  white-space: nowrap;
+}
+
+/* Quotes and callouts. */
+.doc-body blockquote {
+  margin: 0 0 1.35rem;
+  padding: 0.2rem 0 0.2rem 1.1rem;
+  border-left: 2px solid var(--hair-strong);
+  color: var(--fg-2);
+}
+
+.doc-body .callout {
+  margin: 0 0 1.5rem;
+  padding: 0.9rem 1.1rem 0.95rem;
+  border: 1px solid var(--hair);
+  border-left: 3px solid var(--callout, var(--shine));
+  border-radius: 10px;
+  background: var(--night-2);
+}
+
+.doc-body .callout > :last-child {
+  margin-bottom: 0;
+}
+
+.doc-body .callout-label {
+  margin: 0 0 0.3rem;
+  font: 600 0.72rem/1.2 var(--font-sans);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--callout, var(--shine));
+}
+
+.doc-body .callout-tip {
+  --callout: var(--shine);
+}
+
+.doc-body .callout-note,
+.doc-body .callout-important {
+  --callout: var(--done);
+}
+
+.doc-body .callout-warning {
+  --callout: var(--working);
+}
+
+.doc-body .callout-caution {
+  --callout: var(--blocked);
+}
+
+/* Screenshots sit in a lens, never flat on the page. */
+.doc-body .doc-figure {
+  margin: 1.75rem 0 2rem;
+}
+
+.doc-body .doc-figure img {
+  display: block;
+  margin: 0 auto;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: var(--night-0);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+}
+
+.doc-body .doc-figure img {
+  max-width: 100%;
+  height: auto;
+}
+
+.doc-body .doc-figure-phone img {
+  width: min(300px, 100%);
+  border-radius: 28px;
+}
+
+.doc-body .doc-figure figcaption {
+  margin-top: 0.75rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--fg-3);
+  text-wrap: balance;
+}
+
+/* Agent state words: always a word with the colour, never the colour alone. */
+.doc-body .state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+/* A state is always its word plus its colour, never the colour alone. */
+.doc-body .state::before {
+  content: "";
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--state-colour, var(--idle));
+}
+
+.doc-body .state-blocked { --state-colour: var(--blocked); }
+.doc-body .state-done { --state-colour: var(--done); }
+.doc-body .state-working { --state-colour: var(--working); }
+.doc-body .state-idle { --state-colour: var(--idle); }

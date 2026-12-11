@@ -1,13 +1,12 @@
 ---
 import { render } from "astro:content";
 import ManualLayout from "../../layouts/ManualLayout.astro";
-import { loadManual, manualSequence, displayTitle, type ManualDoc } from "../../lib/manual";
+import { loadManual, BASELINE, type ManualDoc } from "../../lib/manual";
+import { ORDER } from "../../lib/manual-nav";
 
 export async function getStaticPaths() {
   const { docs } = await loadManual();
-  return docs
-    .filter((doc) => doc.slug !== "")
-    .map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
+  return docs.map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
 }
 
 interface Props {
@@ -15,18 +14,278 @@ interface Props {
 }
 
 const { doc } = Astro.props;
+const { bySlug } = await loadManual();
 const { Content, headings } = await render(doc.entry);
-const sequence = await manualSequence();
-const index = sequence.findIndex((d) => d.slug === doc.slug);
-const prev = index > 0 ? sequence[index - 1] : null;
-const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : null;
-const title = `${displayTitle(doc)} — Prowl Manual`;
-const description = doc.lead || `Prowl manual: ${displayTitle(doc)}.`;
+const index = ORDER.indexOf(doc.slug);
+const prev = index > 0 ? bySlug.get(ORDER[index - 1]) : null;
+const next = index < ORDER.length - 1 ? bySlug.get(ORDER[index + 1]) : null;
+const related = doc.entry.data.related.map((slug) => bySlug.get(slug)!).filter(Boolean);
+const sourceUrl = `https://github.com/onevcat/Prowl-Site/blob/main/src/content/manual/${doc.slug}.md`;
 ---
 
-<ManualLayout title={title} description={description} current={doc} headings={headings} prev={prev} next={next}>
-  <span id="top"></span>
-  <div class="doc-body">
-    <Content />
-  </div>
+<ManualLayout title={`${doc.title} · Prowl Manual`} description={doc.description} current={doc} headings={headings}>
+  <article class="doc">
+    <header class="doc-header">
+      <p class="doc-eyebrow">{doc.section.label}</p>
+      <h1>{doc.title}</h1>
+      <p class="doc-lead">{doc.description}</p>
+      <div class="doc-tools">
+        <button type="button" class="doc-tool" data-copy-md={doc.markdownHref}>
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <rect x="5" y="5" width="8.5" height="8.5" rx="1.6"></rect>
+            <path d="M3 10.5H2.6A1.1 1.1 0 0 1 1.5 9.4V2.6A1.1 1.1 0 0 1 2.6 1.5h6.8a1.1 1.1 0 0 1 1.1 1.1V3"></path>
+          </svg>
+          <span>Copy as Markdown</span>
+        </button>
+        <a class="doc-tool" href={doc.markdownHref}>View .md</a>
+      </div>
+    </header>
+
+    <div class="doc-body">
+      <Content />
+    </div>
+
+    {
+      related.length > 0 && (
+        <section class="doc-related" aria-label="Related pages">
+          <h2>Related</h2>
+          <ul>
+            {related.map((r) => (
+              <li>
+                <a href={r.href}>
+                  <span class="related-title">{r.title}</span>
+                  <span class="related-lead">{r.description}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <nav class="doc-pager" aria-label="Previous and next page">
+      {
+        prev ? (
+          <a href={prev.href} class="pager prev">
+            <span class="pager-label">← Previous</span>
+            <span class="pager-title">{prev.title}</span>
+          </a>
+        ) : (
+          <a href="/manual/" class="pager prev">
+            <span class="pager-label">← Overview</span>
+            <span class="pager-title">The Prowl manual</span>
+          </a>
+        )
+      }
+      {
+        next && (
+          <a href={next.href} class="pager next">
+            <span class="pager-label">Next →</span>
+            <span class="pager-title">{next.title}</span>
+          </a>
+        )
+      }
+    </nav>
+
+    <footer class="doc-footer">
+      <p>
+        Verified against Prowl {BASELINE.version} on {BASELINE.date}.
+        <a href={sourceUrl} target="_blank" rel="noopener">Suggest an edit</a> ·
+        <a href="https://github.com/onevcat/Prowl/issues" target="_blank" rel="noopener">Report a problem with Prowl</a>
+      </p>
+    </footer>
+  </article>
 </ManualLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-copy-md]").forEach((button) => {
+    const label = button.querySelector("span");
+    button.addEventListener("click", async () => {
+      try {
+        const text = await fetch(button.dataset.copyMd!).then((r) => r.text());
+        await navigator.clipboard.writeText(text);
+        if (label) label.textContent = "Copied";
+      } catch {
+        if (label) label.textContent = "Copy failed";
+      }
+      window.setTimeout(() => {
+        if (label) label.textContent = "Copy as Markdown";
+      }, 1600);
+    });
+  });
+</script>
+
+<style>
+  .doc-header {
+    margin-bottom: 2.25rem;
+  }
+
+  .doc-eyebrow {
+    margin: 0 0 0.75rem;
+    font: 500 0.72rem/1.2 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--shine);
+  }
+
+  .doc-header h1 {
+    margin: 0 0 1rem;
+    font: 400 clamp(2.2rem, 4vw, 3rem) / 1.08 var(--font-display);
+    letter-spacing: -0.025em;
+    color: var(--fg);
+    text-wrap: balance;
+  }
+
+  .doc-lead {
+    margin: 0;
+    font-size: 1.16rem;
+    line-height: 1.6;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+
+  .doc-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.35rem;
+  }
+
+  .doc-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 1.9rem;
+    padding: 0 0.75rem;
+    font: 500 0.78rem/1 var(--font-sans);
+    color: var(--fg-2);
+    background: var(--night-2);
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      color 0.2s;
+  }
+
+  .doc-tool:hover {
+    color: var(--fg);
+    border-color: var(--hair-strong);
+  }
+
+  .doc-related {
+    margin-top: 4rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--hair);
+  }
+
+  .doc-related h2 {
+    margin: 0 0 1rem;
+    font: 500 0.72rem/1.2 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+
+  .doc-related ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .doc-related a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    height: 100%;
+    padding: 0.95rem 1.05rem;
+    background: var(--night-2);
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    text-decoration: none;
+    transition: border-color 0.2s;
+  }
+
+  .doc-related a:hover {
+    border-color: var(--hair-strong);
+  }
+
+  .related-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--fg);
+  }
+
+  .related-lead {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--fg-3);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .doc-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+  }
+
+  .pager {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.95rem 1.1rem;
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    text-decoration: none;
+    transition: border-color 0.2s;
+  }
+
+  .pager:hover {
+    border-color: var(--hair-strong);
+  }
+
+  .pager.next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .pager-label {
+    font-size: 0.75rem;
+    color: var(--fg-3);
+  }
+
+  .pager-title {
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .doc-footer {
+    margin-top: 2.5rem;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+
+  .doc-footer a {
+    color: var(--fg-2);
+  }
+
+  @media (max-width: 640px) {
+    .doc-pager {
+      grid-template-columns: 1fr;
+    }
+
+    .pager.next {
+      grid-column: 1;
+      text-align: left;
+    }
+  }
+</style>
