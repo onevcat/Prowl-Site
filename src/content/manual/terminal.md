@@ -22,7 +22,7 @@ Every terminal in Prowl is [Ghostty](https://ghostty.org), embedded natively. A 
 | Rename, change icon, close others | Right-click the tab |
 | Reorder | Drag the tab |
 
-A tab's title is the one you gave it, otherwise the title the running program sets, otherwise `project 1`, `project 2`. Its icon follows what runs in it: an agent shows its own icon.
+A tab's title is the one you gave it, otherwise the title the running program sets, otherwise the worktree's name with a number, such as `fix-login 1`. Its icon follows what runs in it: an agent shows its own icon.
 
 > [!WARNING]
 > Any program can set any title, and titles lag. Never pick a pane by its title in a script. Use its `pane.id` from `prowl list --json`; see [For agents](/manual/for-agents/).

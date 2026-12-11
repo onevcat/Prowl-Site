@@ -8,7 +8,7 @@ sources:
   - docs/components/view-modes.md
 ---
 
-Shelf stands each open project up as a book spine at the side of the window. The open book's terminal fills the middle; every spine shows its tabs as small slots, with a marker for each agent's state. Books near the open one are bright, far ones fade, so you always know where you are.
+Shelf stands each open worktree (or plain folder) up as a book spine at the side of the window, so a repository with three worktrees is three books. The open book's terminal fills the middle; every spine shows its tabs as small slots, with a marker for each agent's state. Books near the open one are bright, far ones fade, so you always know where you are.
 
 ![Shelf: thin coloured spines on the left, each with tab slots, and the open project's terminal filling the window](/images/shots/shelf.webp "Shelf. One book open, the rest within a keystroke.")
 
@@ -18,14 +18,14 @@ Open and close it with `⌘⇧↩`, or choose **Shelf** in the toolbar's view sw
 
 | Do | Keys |
 | --- | --- |
-| Next book (project) | `⌘⌃→` |
+| Next book (worktree) | `⌘⌃→` |
 | Previous book | `⌘⌃←` |
 | Book 1 to 9 | `⌥⌃1` … `⌥⌃9` |
 | Next tab in the open book | `⌘⌃↓` |
 | Previous tab | `⌘⌃↑` |
 | Tab 1 to 9 | `⌘1` … `⌘9` |
 
-Left and right move between projects; up and down move between that project's tabs. With six agents running, that is triage at one key per agent. Hold `⌘` to see `1…9` on the open book's tabs.
+Left and right move between worktrees; up and down move between that worktree's tabs. With six agents running, that is triage at one key per agent. Hold `⌘` to see `1…9` on the open book's tabs.
 
 On a trackpad, hold `⌘` and swipe with two fingers: sideways for books, up and down for tabs. Without `⌘`, scrolling stays in the terminal.
 

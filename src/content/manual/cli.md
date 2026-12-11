@@ -32,7 +32,7 @@ That links the `prowl-cli` and `prowl-workflow` skills into every agent skill fo
 
 - Add `--json` for output a program can read. Every response is `{"ok": true, "data": …}` or `{"ok": false, "error": {"code": …}}`.
 - Exit code `0` means success, `1` a failure the app reported, `64` a mistake in the command line itself. A command-line mistake prints plain text even with `--json`, so check the exit code before you pipe to `jq`.
-- Pick what a command acts on with **one** of `--pane`, `--tab`, `--worktree`, or `-t` (which guesses). With none, it acts on the focused pane.
+- Pick what a command acts on with **one** of `--pane`, `--tab`, `--worktree`, or `-t` (which guesses). With none, it acts on the focused pane. `create tab`, `create pane` and `close` are stricter: they need an explicit worktree, anchor pane or target, and take no `-t`.
 
 Text output shows short handles like `p7` (a pane) and `t3` (a tab). They are handy when you type, and valid until Prowl restarts. JSON gives the real IDs.
 

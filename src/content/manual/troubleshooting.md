@@ -76,7 +76,7 @@ On a notched Mac the island's wings sit on the menu bar. Press `⌘⌥⇧P` to h
 
 - **The start sheet says the CLI is missing** or Prowl is not listening: click **Install** or **Repair** in the sheet, or see [above](#the-prowl-command-cannot-reach-prowl).
 - **Needs attention**: the agent ended its turn without delivering its result. The run panel offers **Nudge Again**, **Retry**, **Accept as Delivered** and more. Prowl already nudged it once.
-- **"This agent runs over SSH"** (`REMOTE_AGENT_UNSUPPORTED`): agents on another machine can be watched, but cannot take part in a workflow.
+- **A remote agent** (`REMOTE_AGENT_UNSUPPORTED`, "runs its agent on a remote host"): agents on another machine can be watched, but cannot take part in a workflow. Workflows cannot run in a remote project yet either.
 
 ## Reporting a problem
 

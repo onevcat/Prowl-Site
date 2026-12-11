@@ -39,7 +39,7 @@ Every launch opens a **new** tab or split; Prowl never types into a shell you ar
 | **Model** | A model ID. Suggestions come from the agent's own model list where it caches one (Codex, Claude Code); any ID your account can use works. Blank means the CLI's default. |
 | **Reasoning Effort** | For runtimes that have it. The suggestions follow the chosen model. |
 | **Execution mode** | **Standard** (the agent asks before risky actions) or **Unrestricted** (it does not). Shown only where Prowl can map both honestly. |
-| **Placement** | New tab, or a split in a direction. |
+| **Open In** | **New Tab** or **New Split**, with a **Split Direction** for a split. |
 | **Extra Arguments** | Literal arguments appended to the command. |
 | **Environment Variables** | See below. |
 | **Use Dedicated Home** | See below. |

@@ -16,7 +16,7 @@ A map of the whole `prowl` command. For the ideas and recipes, read [the prowl C
 | --- | --- |
 | Output | Text by default. `--json` on any command gives `{"ok", "command", "schema_version", "data"}` or `{"ok": false, "error": {"code", "message"}}`. `--no-color` turns off colour. |
 | Exit code | `0` success · `1` the command failed (JSON error with a code) · `64` the command line is wrong (plain text, even with `--json`) |
-| Selectors | One of `--pane <uuid\|pN>`, `--tab <uuid\|tN>`, `--worktree <id\|name\|path>`, or `-t, --target <value>`. Most commands also take the target as their first argument. None means the focused pane. |
+| Selectors | One of `--pane <uuid\|pN>`, `--tab <uuid\|tN>`, `--worktree <id\|name\|path>`, or `-t, --target <value>`. Most commands also take the target as their first argument. None means the focused pane, except for `create` and `close`, which need an explicit target and take no `-t`. |
 | Handles | `p7`, `t3` from text output. Valid until Prowl restarts; never reused. |
 | App | `prowl open` launches Prowl if needed. Everything else needs it running (`APP_NOT_RUNNING`). `prowl skills` and `prowl workflow validate` work with Prowl closed. |
 
@@ -37,7 +37,7 @@ A map of the whole `prowl` command. For the ideas and recipes, read [the prowl C
 | `prowl key [target] <token>` | Press a key: `enter`, `esc`, `tab`, arrows, `ctrl-c`, `cmd-k`… `--repeat` 1–100. |
 | `prowl focus [target]` | Bring Prowl forward and focus that pane. |
 | `prowl open [path]` | Open or add a project, or just bring Prowl forward. The default command. |
-| `prowl create tab [worktree]` | A new tab. `--path`, `--profile`, `--prompt -`, `--background`. |
+| `prowl create tab <worktree>` | A new tab. The worktree is required (positional or `--worktree`). `--path`, `--profile`, `--prompt -`, `--background`. |
 | `prowl create pane <pane> --direction right\|left\|up\|down` | A split beside a pane (UUID or `pN`). `--profile`, `--prompt -`, `--background`. |
 | `prowl close <target>` | Close a pane or tab. Needs an explicit target. `--force` skips the confirmation. |
 | `prowl canvas show\|hide\|status` | Switch to or from Canvas, or report its state. |

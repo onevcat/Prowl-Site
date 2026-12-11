@@ -20,7 +20,7 @@ An agent says it is done. Before you believe it, look. The diff window shows eve
 
 Switch between them with **Uncommitted | Outgoing** in the window's toolbar. Both are also in the command palette and in a worktree's right-click menu.
 
-**The base** for Outgoing Changes is shown in the title, for example `vs origin/main · pull request base`. Prowl takes the first of these that exists: the open pull request's target branch, the repository's **Base Branch** setting, then the default branch. If one exists but cannot be read (say the pull request's base was never fetched), you get an error that says so, not a quiet guess.
+**The base** for Outgoing Changes is shown in the title, for example `vs origin/main · pull request base`. Prowl takes the first of these that exists: the open pull request's target branch, the repository's **Branch new worktrees from** setting, then the default branch. If one exists but cannot be read (say the pull request's base was never fetched), you get an error that says so, not a quiet guess.
 
 ## Reading it
 
