@@ -1,16 +1,17 @@
 ---
-// The "learn Prowl through your agent" prompt. Shared by the Details page and
-// the Manual index so the wording stays identical to the app's Help menu.
+// The "learn Prowl through your agent" prompt, on the manual index. It follows the
+// wording of the app's Help → Ask Agent About Prowl, but points at the site's
+// llms.txt instead of the docs bundled in the app.
 interface Props {
   compact?: boolean;
 }
 const { compact = false } = Astro.props;
 const prompt = `Read Prowl's documentation and introduce it to me.
 
-Prowl is a native macOS command center for running many AI coding agents in parallel. Its full manual lives here:
-https://raw.githubusercontent.com/onevcat/Prowl/refs/heads/main/docs/README.md
+Prowl is a native macOS terminal for running many AI coding agents in parallel. Its manual has an index for language models here:
+https://prowl.cat/llms.txt
 
-Fetch that index and read it (it links to an overview and per-feature manuals in the same docs/ folder — read the relevant ones). Then:
+Fetch that index and read it (every entry links to one manual page as Markdown; read the ones that matter). Then:
 1. Briefly tell me what Prowl is and why it's worth my time.
 2. Based on what you know about how I work, suggest 3–4 Prowl features that would genuinely help me, each with a one-line "how".
 3. Then answer my follow-up questions, consulting the matching doc.
