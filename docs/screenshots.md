@@ -1,13 +1,13 @@
 # Product screenshots
 
-Assets live in `public/images/shots/`. They are used by the home page (`src/components/Watch.astro`, `Constellation.astro`, `NightShift.astro`).
+Assets live in `public/images/shots/`. They are used by the home page (`src/components/Watch.astro`, `Constellation.astro`, `NightShift.astro`) and by the manual (`src/content/manual/`).
 The Prowl repository `README.md` also loads several of them by URL
 (`https://prowl.cat/images/shots/…`), so do not rename or remove a file without updating
 that README.
 
 ## How the current set was captured
 
-- App: `Prowl Debug.app` (Debug build of the same commit as the synced docs), launched with
+- App: `Prowl Debug.app` (Debug build of the Prowl commit the manual was checked against), launched with
   `PROWL_DEBUG_DATA_DIRECTORY=<scratch>/pd-data` and `PROWL_CLI_SOCKET=/tmp/pd/cli.sock`, so
   nothing from `~/.prowl` or the release app is involved.
 - Scene: shallow clones of Kingfisher (blue, logo icon), Prowl (mint, app icon), MeetCat (yellow,
