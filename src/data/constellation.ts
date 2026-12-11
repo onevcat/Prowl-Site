@@ -26,7 +26,7 @@ export const MAJOR: Star[] = [
       width: 850,
       height: 592,
     },
-    manual: "/manual/components/agent-island/",
+    manual: "/manual/agent-island/",
   },
   {
     id: "ear",
@@ -40,7 +40,7 @@ export const MAJOR: Star[] = [
       width: 545,
       height: 420,
     },
-    manual: "/manual/components/active-agents/",
+    manual: "/manual/active-agents/",
   },
   {
     id: "whiskers",
@@ -54,7 +54,7 @@ export const MAJOR: Star[] = [
       height: 1278,
       focus: "60% 40%",
     },
-    manual: "/manual/components/agent-detection/",
+    manual: "/manual/agent-states/",
   },
   {
     id: "spine",
@@ -69,7 +69,7 @@ export const MAJOR: Star[] = [
       width: 1200,
       height: 778,
     },
-    manual: "/manual/components/shelf/",
+    manual: "/manual/shelf/",
   },
   {
     id: "heart",
@@ -84,7 +84,7 @@ export const MAJOR: Star[] = [
       width: 1200,
       height: 778,
     },
-    manual: "/manual/components/canvas/",
+    manual: "/manual/canvas/",
   },
   {
     id: "paw",
@@ -92,7 +92,7 @@ export const MAJOR: Star[] = [
     latin: "Pes",
     x: 800,
     y: 632,
-    manual: "/manual/components/cli/",
+    manual: "/manual/cli/",
   },
   {
     id: "leg",
@@ -107,7 +107,7 @@ export const MAJOR: Star[] = [
       width: 1200,
       height: 857,
     },
-    manual: "/manual/components/repositories-and-worktrees/",
+    manual: "/manual/projects/",
   },
   {
     id: "tail",
@@ -121,7 +121,7 @@ export const MAJOR: Star[] = [
       width: 1200,
       height: 718,
     },
-    manual: "/manual/components/workflows/",
+    manual: "/manual/workflows/",
   },
   {
     id: "claws",
@@ -137,7 +137,7 @@ export const MAJOR: Star[] = [
       height: 778,
       focus: "50% 30%",
     },
-    manual: "/manual/components/agent-profiles/",
+    manual: "/manual/agent-profiles/",
   },
 ];
 
