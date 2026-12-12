@@ -38,24 +38,29 @@ pair of eyes stands in.
 
 | Route | Source | Notes |
 | --- | --- | --- |
-| `/manual/` | `src/pages/manual/` | The manual, rendered from Prowl's `docs/` and `skills/`. |
+| `/manual/` | `src/content/manual/` | The manual, written for people and agents, checked against the Prowl source. |
+| `/manual/<page>.md`, `/llms.txt`, `/llms-full.txt` | `src/pages/` | The manual as plain Markdown, for agents. |
 | `/releases/` | `src/pages/releases.astro` | Release notes from `CHANGELOG.md`, fetched at build time. |
 | `/privacy`, `/terms` | `src/pages/*.md` | Legal pages. |
 | `/og.png` | `src/pages/og.png.ts` | Social card: a still of the eyes (`public/images/og-eyes.jpg`) and the headline, with Satori. |
 | `/details` | `public/_redirects` | The old feature tour; redirects to `/#nine-lives`. |
 | `/appcast.xml` | `public/_redirects` | Redirects to the latest GitHub release's Sparkle appcast. |
 
-## The manual is synced, not copied
+## The manual is written here, and checked against Prowl
 
-`npm run build` (and `npm run dev`) first runs `scripts/sync-docs.mjs`, which copies `docs/` and
-`skills/` from the Prowl repository into `src/content/manual/` (gitignored):
+The manual lives in `src/content/manual/` as Markdown, one file per page. It is written for this
+site (short pages, one task each, for people first and agents too), not copied from the Prowl
+repository, whose `docs/` stay the exhaustive, agent-facing specification.
 
-- With a sibling checkout at `../Prowl`, the local files are used.
-- Otherwise, and always on Netlify (`netlify.toml` sets `PROWL_DOCS_SOURCE=remote`), it does a
-  shallow sparse `git clone` of `onevcat/Prowl@main`. `PROWL_DOCS_REF` selects a branch or tag.
+- `src/lib/manual-nav.ts` owns the sections, the reading order and the redirects from old routes.
+- Every page lists the Prowl files it was checked against in its `sources:` frontmatter.
+  `src/content/manual/manual-baseline.json` records the Prowl commit they were checked at.
+- `npm run manual:drift` lists the pages whose sources changed in Prowl since then, with the
+  commits. Update those pages, then `npm run manual:drift -- --bump`.
+- Each page is also served as Markdown at `/manual/<page>.md`, and the whole manual is indexed at
+  `/llms.txt` and `/llms-full.txt`.
 
-`src/lib/manual.ts` owns the reading order and group labels; `src/lib/rehype-manual.mjs` rewrites
-relative links between docs to site routes.
+`src/content/manual/README.md` has the writing conventions.
 
 ## Screenshots
 
@@ -67,10 +72,11 @@ they were captured.
 
 ```bash
 npm install
-npm run dev        # sync docs, then serve at http://localhost:4321
-npm run build      # sync docs, then build to ./dist
+npm run dev        # serve at http://localhost:4321
+npm run build      # build to ./dist
 npm run preview    # serve ./dist
-npm test           # unit tests; run the build first
+npm test           # unit tests and the link check; run the build first
+npm run manual:drift  # manual pages whose Prowl sources changed (uses ../Prowl or $PROWL_REPO)
 ```
 
 Node 24 (`.node-version`; Astro needs 22.23.4 or newer).

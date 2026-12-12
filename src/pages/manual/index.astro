@@ -1,226 +1,468 @@
 ---
-import { render } from "astro:content";
 import ManualLayout from "../../layouts/ManualLayout.astro";
 import AgentPrompt from "../../components/AgentPrompt.astro";
-import { loadManual, manualSequence, displayTitle } from "../../lib/manual";
+import { loadManual, BASELINE } from "../../lib/manual";
 
-const { docs, groups } = await loadManual();
-const index = docs.find((d) => d.slug === "");
-if (!index) throw new Error("docs/README.md was not synced; run `npm run sync-docs`.");
-const { Content, headings } = await render(index.entry);
-const sequence = await manualSequence();
-const next = sequence[1] ?? null;
-const featured = groups.filter((g) => ["layout", "agents", "automation", "review"].includes(g.id));
+const { groups, bySlug } = await loadManual();
+const pick = (slug: string) => bySlug.get(slug)!;
+
+// Three ways in, by what the reader is trying to do.
+const paths = [
+  {
+    label: "New here",
+    title: "From download to three agents",
+    text: "Install Prowl, give each agent its own worktree, and learn to read Blocked, Done, Working and Idle.",
+    pages: ["install", "quick-start", "concepts"].map(pick),
+  },
+  {
+    label: "Running a fleet",
+    title: "Know where to look next",
+    text: "See every session at once, and get to the agent that waits on you in one glance or one key.",
+    pages: ["agent-states", "active-agents", "agent-island", "canvas"].map(pick),
+  },
+  {
+    label: "Automating",
+    title: "Let the loop run itself",
+    text: "Launch agents from profiles, run review loops, and let your agents drive Prowl through its CLI.",
+    pages: ["agent-profiles", "workflows", "cli"].map(pick),
+  },
+];
 ---
 
 <ManualLayout
   title="Prowl Manual"
-  description="The operator's manual for Prowl: every view, panel, workflow, shortcut and CLI command — the same docs that ship inside the app."
-  current={index}
-  headings={headings}
-  prev={null}
-  next={next}
+  description="How to use Prowl, the native macOS terminal for running AI coding agents in parallel: install, worktrees, agent states, Canvas, workflows, the prowl CLI, and every shortcut and setting."
+  wide
 >
-  <span id="top"></span>
-  <header class="manual-hero">
-    <h1>Prowl Manual</h1>
-    <p class="manual-hero-lead">
-      Every view, panel, workflow, shortcut and CLI command, straight from the Prowl repository.
-      These are the same Markdown files that ship inside the app, so what you read here is what your agent reads.
+  <header class="hero">
+    <p class="eyebrow">The Prowl manual</p>
+    <h1>Run many agents.<br /><span>Always know which one needs you.</span></h1>
+    <p class="lead">
+      Prowl is a native macOS terminal built for coding agents. Each agent gets its own git worktree and its own
+      pane, and Prowl watches all of them, so the one that is blocked or done is never more than a glance away.
+      This manual shows you how, page by page, and every page is also plain Markdown for your agent.
     </p>
-    <div class="manual-hero-actions">
-      <button type="button" class="hero-search" data-msearch-open>
+    <div class="hero-actions">
+      <a class="btn-lit-sm" href="/manual/quick-start/">Start with the quick start →</a>
+      <button type="button" class="search-pill" data-msearch-open>
         Search the manual <kbd>⌘K</kbd>
       </button>
-      <a class="hero-link" href="/manual/overview/">Start with the overview →</a>
     </div>
   </header>
 
-  <section class="manual-featured" aria-label="Browse by area">
-    {featured.map((group) => (
-      <div class="featured-group">
-        <h2 class="featured-label">{group.label}</h2>
-        <ul>
-          {group.docs.map((doc) => (
-            <li>
-              <a href={doc.href}>
-                <span class="featured-title">{displayTitle(doc)}</span>
-                <span class="featured-lead">{doc.lead}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    ))}
+  <section class="paths" aria-label="Where to start">
+    {
+      paths.map((path) => (
+        <div class="path">
+          <p class="path-label">{path.label}</p>
+          <h2>{path.title}</h2>
+          <p class="path-text">{path.text}</p>
+          <ul>
+            {path.pages.map((doc) => (
+              <li>
+                <a href={doc.href}>{doc.title}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
   </section>
 
-  <section class="manual-agentic">
-    <h2>Or let your agent read it for you</h2>
-    <p>
-      Hand this prompt to Claude Code, Codex, or any assistant. It fetches this manual from the
-      repository and introduces Prowl in your language, tailored to how you work. Inside the app,
-      <strong>Help → Ask Agent About Prowl</strong> copies the same prompt pointed at the bundled docs.
-    </p>
+  <section class="model" aria-labelledby="model-title">
+    <div class="model-text">
+      <h2 id="model-title">The whole model, in one picture</h2>
+      <p>
+        A <strong>repository</strong> holds <strong>worktrees</strong>, one branch each. A worktree holds terminal <strong>tabs</strong>,
+        and a tab splits into <strong>panes</strong>. An agent runs in a pane, and Prowl names its state. Everything else in the app is a way to look at, or act on, this tree.
+      </p>
+      <a href="/manual/concepts/">Read the concepts →</a>
+    </div>
+    <pre class="model-tree" aria-label="Repository, worktree, tab, pane hierarchy"><code><span class="t-k">Repository</span>   Kingfisher
+├─ <span class="t-k">Worktree</span>   main
+├─ <span class="t-k">Worktree</span>   feature/retry   <span class="t-done">● Done</span>
+│  └─ <span class="t-k">Tab</span>
+│     ├─ <span class="t-k">Pane</span>     claude         <span class="t-blocked">● Blocked</span>
+│     └─ <span class="t-k">Pane</span>     npm test
+└─ <span class="t-k">Worktree</span>   fix/cache       <span class="t-working">● Working</span></code></pre>
+  </section>
+
+  <section class="map" aria-label="All pages">
+    {
+      groups.map(({ section, docs }) => (
+        <div class="map-section">
+          <div class="map-head">
+            <h2>{section.label}</h2>
+            <p>{section.blurb}</p>
+          </div>
+          <ul>
+            {docs.map((doc) => (
+              <li>
+                <a href={doc.href}>
+                  <span class="map-title">{doc.title}</span>
+                  <span class="map-lead">{doc.description}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </section>
+
+  <section class="agents" aria-labelledby="agents-title">
+    <div class="agents-text">
+      <p class="eyebrow">For agents</p>
+      <h2 id="agents-title">Or let your agent read it for you</h2>
+      <p>
+        Every page has a Markdown twin: add <code>.md</code> to the address, as in{" "}
+        <a href="/manual/canvas.md">/manual/canvas.md</a>. <a href="/llms.txt">/llms.txt</a> lists them all, and{" "}
+        <a href="/llms-full.txt">/llms-full.txt</a> is the whole manual in one file. Hand this prompt to Claude Code,
+        Codex or any assistant and it introduces Prowl in your language, tailored to how you work.
+      </p>
+      <p class="fine">
+        Inside the app, <strong>Help → Ask Agent About Prowl…</strong> copies the same kind of prompt, pointed at the
+        documentation bundled with your version. This manual was verified against Prowl {BASELINE.version}.
+      </p>
+    </div>
     <AgentPrompt compact />
   </section>
-
-  <div class="manual-readme doc-body">
-    <Content />
-  </div>
 </ManualLayout>
 
 <style>
-  .manual-hero h1 {
-    font-family: var(--font-display);
-    font-size: 2.4rem;
-    font-weight: 400;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-    margin-bottom: 0.9rem;
+  .hero {
+    max-width: 50rem;
+    padding: 1.5rem 0 3rem;
   }
 
-  .manual-hero-lead {
-    font-size: 1.12rem;
+  .eyebrow {
+    margin: 0 0 1rem;
+    font: 500 0.74rem/1.2 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--shine);
+  }
+
+  .hero h1 {
+    margin: 0 0 1.4rem;
+    font: 400 clamp(2.6rem, 5.4vw, 4.2rem) / 1.04 var(--font-display);
+    letter-spacing: -0.03em;
+    color: var(--fg);
+    text-wrap: balance;
+  }
+
+  .hero h1 span {
+    color: var(--shine);
+  }
+
+  .lead {
+    margin: 0;
+    max-width: 44rem;
+    font-size: 1.15rem;
     line-height: 1.65;
-    color: var(--text-secondary);
-    max-width: 62ch;
+    color: var(--fg-2);
     text-wrap: pretty;
   }
 
-  .manual-hero-actions {
+  .hero-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem;
-    margin: 1.5rem 0 2.5rem;
+    gap: 0.75rem;
+    margin-top: 2rem;
   }
 
-  .hero-search {
+  .btn-lit-sm,
+  .search-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0.6rem 0.95rem;
+    height: 2.6rem;
+    padding: 0 1.15rem;
+    border-radius: 999px;
+    font: 600 0.92rem/1 var(--font-sans);
+    text-decoration: none;
     cursor: pointer;
-    transition: border-color 0.15s;
   }
 
-  .hero-search:hover {
-    border-color: rgba(90, 228, 192, 0.4);
+  .btn-lit-sm {
+    color: var(--night-0);
+    background: var(--shine);
+    border: 1px solid var(--shine);
+    transition: background-color 0.2s;
   }
 
-  .hero-search kbd {
+  .btn-lit-sm:hover {
+    background: #a3f7de;
+  }
+
+  .search-pill {
+    color: var(--fg-2);
+    background: var(--night-2);
+    border: 1px solid var(--hair-strong);
+    font-weight: 500;
+    transition:
+      color 0.2s,
+      border-color 0.2s;
+  }
+
+  .search-pill:hover {
+    color: var(--fg);
+  }
+
+  .search-pill kbd {
     font-size: 0.7rem;
-    color: var(--text-muted);
-    border: 1px solid var(--line);
-    border-radius: 4px;
+    color: var(--fg-3);
+    border: 1px solid var(--hair);
+    border-radius: 5px;
     padding: 0.08rem 0.35rem;
   }
 
-  .hero-link {
+  /* Three ways in. */
+  .paths {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 4rem;
+  }
+
+  .path {
+    padding: 1.4rem 1.4rem 1.2rem;
+    background: var(--night-2);
+    border: 1px solid var(--hair);
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.015);
+  }
+
+  .path-label {
+    margin: 0 0 0.6rem;
+    font: 500 0.7rem/1.2 var(--font-sans);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+
+  .path h2 {
+    margin: 0 0 0.5rem;
+    font: 400 1.4rem/1.2 var(--font-display);
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+
+  .path-text {
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--fg-2);
+  }
+
+  .path ul {
+    list-style: none;
+    margin: 0;
+    padding: 0.8rem 0 0;
+    border-top: 1px solid var(--hair);
+  }
+
+  .path li a {
+    display: block;
+    padding: 0.28rem 0;
     font-size: 0.9rem;
     font-weight: 500;
+    color: var(--shine);
+    text-decoration: none;
   }
 
-  .manual-featured {
+  .path li a::after {
+    content: " →";
+    color: var(--fg-3);
+  }
+
+  .path li a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* The model. */
+  .model {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.75rem 2.5rem;
-    margin-bottom: 3rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 2.5rem;
+    align-items: center;
+    margin-bottom: 4.5rem;
   }
 
-  .featured-label {
-    font-size: 0.72rem;
+  .model h2,
+  .agents h2,
+  .map-head h2 {
+    margin: 0 0 0.75rem;
+    font: 400 1.9rem/1.15 var(--font-display);
+    letter-spacing: -0.015em;
+    color: var(--fg);
+  }
+
+  .model p,
+  .agents p {
+    margin: 0 0 1rem;
+    line-height: 1.7;
+    color: var(--fg-2);
+  }
+
+  .model strong,
+  .agents strong {
+    color: var(--fg);
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-bottom: 0.5rem;
   }
 
-  .featured-group ul {
-    list-style: none;
+  .model-text a {
+    font-weight: 500;
+    text-decoration: none;
   }
 
-  .featured-group li a {
+  .model-tree {
+    margin: 0;
+    padding: 1.4rem 1.5rem;
+    font: 0.84rem/1.75 var(--font-mono);
+    color: var(--fg-3);
+    background: var(--night-0);
+    border: 1px solid var(--hair);
+    border-radius: 14px;
+    overflow-x: auto;
+  }
+
+  .model-tree code {
+    font: inherit;
+  }
+
+  .t-k {
+    color: var(--fg);
+  }
+
+  .t-blocked {
+    color: var(--blocked);
+  }
+
+  .t-done {
+    color: var(--done);
+  }
+
+  .t-working {
+    color: var(--working);
+  }
+
+  /* The map: every section, every page. */
+  .map {
     display: flex;
     flex-direction: column;
-    gap: 0.05rem;
-    padding: 0.45rem 0.6rem;
-    margin-left: -0.6rem;
-    border-radius: 8px;
-    color: var(--text-primary);
-    transition: background 0.12s;
+    gap: 0;
+    margin-bottom: 4.5rem;
+    border-top: 1px solid var(--hair);
   }
 
-  .featured-group li a:hover {
-    opacity: 1;
-    background: rgba(255, 255, 255, 0.035);
+  .map-section {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+    gap: 2rem;
+    padding: 2rem 0;
+    border-bottom: 1px solid var(--hair);
   }
 
-  .featured-title {
-    font-size: 0.92rem;
+  .map-head h2 {
+    font-size: 1.45rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .map-head p {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--fg-3);
+  }
+
+  .map ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 1.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .map li a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.55rem 0.7rem;
+    margin: 0 -0.7rem;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+
+  .map li a:hover {
+    background: var(--night-2);
+  }
+
+  .map-title {
     font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--fg);
   }
 
-  .featured-lead {
-    font-size: 0.78rem;
-    line-height: 1.45;
-    color: var(--text-secondary);
+  .map-lead {
+    font-size: 0.83rem;
+    line-height: 1.5;
+    color: var(--fg-3);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  .manual-agentic {
-    margin-bottom: 3rem;
-    padding: 1.5rem;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: radial-gradient(ellipse 80% 80% at 100% 0%, rgba(90, 228, 192, 0.07), transparent 60%), var(--bg-secondary);
+  /* For agents. */
+  .agents {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 2.5rem;
+    align-items: start;
+    padding: 2rem;
+    background: var(--night-2);
+    border: 1px solid var(--hair);
+    border-radius: 18px;
   }
 
-  .manual-agentic h2 {
-    font-size: 1.15rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 0.5rem;
+  .agents code {
+    font-size: 0.86em;
+    color: var(--fg);
   }
 
-  .manual-agentic p {
-    font-size: 0.9rem;
-    line-height: 1.65;
-    color: var(--text-secondary);
-    margin-bottom: 1rem;
+  .agents .fine {
+    font-size: 0.85rem;
+    color: var(--fg-3);
   }
 
-  .manual-agentic strong {
-    color: var(--text-primary);
-  }
-
-  /* The README's own H1 duplicates the page title; hide it and keep the rest. */
-  .manual-readme :global(h1) {
-    display: none;
-  }
-
-  .manual-readme :global(h1 + blockquote) {
-    display: none;
-  }
-
-  @media (max-width: 640px) {
-    .manual-hero h1 {
-      font-size: 1.85rem;
+  @media (max-width: 1100px) {
+    .paths {
+      grid-template-columns: 1fr;
     }
 
-    .manual-featured {
+    .model,
+    .agents {
       grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .map-section {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .map ul {
+      grid-template-columns: 1fr;
+    }
+
+    .agents {
+      padding: 1.4rem;
     }
   }
 </style>
